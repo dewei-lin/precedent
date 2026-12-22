@@ -6,16 +6,17 @@ Precedent reads the synopsis or protocol of a planned phase II cancer trial and 
 
 ## Quick start
 
-You need [R](https://cran.r-project.org) (built and tested with 4.6.1) and an [Anthropic API key](https://platform.claude.com/settings/keys). Paste the key into the second line, then run:
+You need [R](https://cran.r-project.org) (built and tested with 4.6.1) and an [Anthropic API key](https://platform.claude.com/settings/keys). Paste the key between the empty quotes, then run:
 
 ```r
-install.packages(c("shiny", "bslib", "DT", "httr2", "jsonlite", "DBI", "duckdb", "digest", "xml2", "pdftools"))
-Sys.setenv(ANTHROPIC_API_KEY = "")   # your key goes between the quotes
+install.packages(c("shiny", "bslib", "DT", "httr2", "jsonlite",
+                   "DBI", "duckdb", "digest", "xml2", "pdftools"))
+Sys.setenv(ANTHROPIC_API_KEY = "")   # your key goes here
 options(timeout = 600)               # time for the download, about 13 MB
 shiny::runGitHub("precedent", "dewei-lin")
 ```
 
-The app opens in your browser once R has downloaded and prepared the trial registry, usually within a minute. Choose **Start**, then upload a protocol, paste a synopsis, or enter the NCT number of a registered trial. A dossier of 20 trials costs about $1.30 in API calls; the app shows an estimate before the run and lets you change the model of each step.
+The app opens in your browser once R has downloaded and prepared the trial registry, which takes about a minute. Choose **Start**, then upload a protocol, paste a synopsis, or enter the NCT number of a registered trial. A dossier of 20 trials costs about $1.30 in API calls; the app shows an estimate before the run and lets you change the model of each step.
 
 **No key yet?** Leave the quotes empty and choose **Open the example dossier**. The example makes no API calls.
 
