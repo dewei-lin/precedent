@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Precedent dossier</title>
+<style>
+.nw{white-space:nowrap}td.nw{white-space:nowrap}
+.dpill{display:inline-block;padding:1px 10px;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap;line-height:1.6;border:1px solid}
+.dpill-better{background:#e2f4e8;border-color:#a9dcb9;color:#1b6b38}.dpill-worse{background:#fde4e2;border-color:#f3b4ae;color:#a8231a}
+.dpill-same,.dpill-thin{background:#eef1f4;border-color:#d5dbe2;color:#4d5b69}
+tr.ct-better td{background:#f4fbf6}tr.ct-worse td{background:#fdf6f5}
+.po-m{line-height:1.35}.po-m+.po-m{margin-top:6px}.po-tf{font-size:.78rem;color:#5b6b7c;line-height:1.3;margin-top:1px}.po-more{font-size:.78rem;color:#5b6b7c;margin-top:4px}
+.lv{display:inline-block;min-width:70px;padding:1px 10px;border-radius:999px;font-size:.78rem;font-weight:500;text-align:center;white-space:nowrap;line-height:1.6;border:1px solid}
+.lv-same{background:#e3f0fb;border-color:#b9d7f0;color:#1d5f9e}.lv-adjacent{background:#fdf1d8;border-color:#efd39a;color:#934900}
+.lv-different{background:#fbe3ea;border-color:#f1b6c7;color:#a3184f}
+.lv-sa{background:linear-gradient(90deg,#e3f0fb 50%,#fdf1d8 50%);border-color:#d6d3b8;color:#10243a}
+.lv-ad{background:linear-gradient(90deg,#fdf1d8 50%,#fbe3ea 50%);border-color:#efc3b0;color:#10243a}
+.lv-notread{background:#fff;color:#7d8fa3;border:1px dashed #9aabbd}
+.rb{display:inline-block;width:20px;height:20px;line-height:18px;text-align:center;border-radius:5px;font-size:.72rem;font-weight:600;margin-right:3px;border:1px solid}
+.rb-S{background:#e3f0fb;border-color:#b9d7f0;color:#1d5f9e}.rb-A{background:#fdf1d8;border-color:#efd39a;color:#934900}
+.rb-D{background:#fbe3ea;border-color:#f1b6c7;color:#a3184f}.rb-x{background:#fff;border:1px dashed #9aabbd;color:#7d8fa3}
+.wbar{display:inline-block;width:56px;height:8px;border-radius:4px;background:#e6eef5;vertical-align:middle;margin-right:6px;overflow:hidden}
+.wbar span{display:block;height:100%;background:#1d76c2;border-radius:4px}.wnum{font-variant-numeric:tabular-nums}
+.ou-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
+.ou-reason{font-size:.8rem;color:#5b6876;margin:1px 0 0 15px}
+.excl-tag{display:inline-block;font-size:.72rem;background:#eef2f6;color:#5b6876;border-radius:9px;padding:0 7px;margin-left:4px}
+.close-mark{display:inline-block;width:4px;height:15px;border-radius:2px;margin-right:6px;vertical-align:-2px;background:transparent}
+.close-mark.on{background:#1d76c2}
+.pie-wrap{display:flex;align-items:center;gap:28px;flex-wrap:wrap}.pie-wrap svg{flex:0 0 auto}
+.pie-legend{flex:1 1 240px;min-width:220px}.pie-row{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #eef2f6;font-size:.86rem;color:#10243a}
+.pie-row:last-child{border-bottom:0}.pie-row .sw{width:12px;height:12px;border-radius:3px}.pie-row .n{font-variant-numeric:tabular-nums;text-align:right}
+.pie-row .fam{grid-column:2 / 4;font-size:.75rem;color:#5b6876;margin-top:-4px}
+
+body{font-family:'Segoe UI',system-ui,sans-serif;color:#1f2933;max-width:1100px;margin:24px auto;padding:0 16px;font-size:14px;line-height:1.45}
+h1{font-size:22px;margin-bottom:2px;color:#10243a}h2{font-size:17px;margin-top:28px;border-bottom:1px solid #dbe6ef;padding-bottom:4px;color:#10243a}
+.muted{color:#6b7a8c;font-size:12px}.box{box-sizing:border-box;display:inline-block;vertical-align:top;width:48%;margin:0 1% 10px 0;padding:10px 12px;border:1px solid #d8dee6;border-radius:6px}
+.box .v{font-size:20px;font-weight:600}.warn{border-left:4px solid #e0a21b;background:#fffaf0;padding:8px 12px;margin:10px 0}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:12px}th,td{border:1px solid #d8dee6;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:#f3f6f9}tr.close td:first-child{border-left:4px solid #1d76c2}.fail{color:#b42318}.pass{color:#1b7f3b}
+.lv{min-width:0;padding:1px 6px}.wbar{width:40px}
+.panel{border:1px solid #dbe6ef;border-radius:8px;padding:12px 14px;margin:10px 0}.funnel{display:flex;gap:8px;margin:6px 0 10px}
+.fs{flex:1;background:#f4f7fa;border-radius:6px;padding:8px 10px}.fs:last-child{background:#e3f0fb}.fs .v,.tierline .v{font-size:20px;font-weight:600}
+.tierline{border-top:1px solid #eef2f6;padding-top:8px}
+@media print{body{margin:0;max-width:none}h2{page-break-after:avoid}tr{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+  <h1>Precedent dossier</h1>
+  <p class="muted">Created 2026-12-22 16:02:24 from registry data of 2026-12-18. Example dossier of a fictional plan, built with live model calls.</p>
+  <p>
+    <strong>Metastatic non-squamous non-small-cell lung cancer</strong>
+  </p>
+  <div class="panel">
+    <div class="muted">Precedents</div>
+    <div class="funnel">
+      <div class="fs">
+        <div class="v">2,346</div>
+        <div class="muted">trials in the condition group</div>
+      </div>
+      <div class="fs">
+        <div class="v">818</div>
+        <div class="muted">started 2008 to 2022, with a closed four-year window and a known status</div>
+      </div>
+      <div class="fs">
+        <div class="v">20</div>
+        <div class="muted">ranked highest and read by the matcher</div>
+      </div>
+      <div class="fs">
+        <div class="v">20</div>
+        <div class="muted">close precedents: same or adjacent on tumour and line</div>
+      </div>
+    </div>
+    <div class="tierline">
+      <span class="muted">Evidence tier </span>
+      <span class="v">Indicative</span>
+      <span> Indicative: enough precedents for a rough rate, from the 20 close precedents with a known outcome, each counted once.</span>
+    </div>
+  </div>
+  <h2>How the close precedents ended</h2>
+  <div class="pie-wrap">
+    <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="How the 20 close precedents ended"><path d="M100.0 100.0 L100.00 4.00 A96 96 0 0 1 156.43 22.33 Z" fill="#d23369" stroke="#ffffff" stroke-width="2"><title>Failed to recruit: no detail given: 2
+NCT05477615 Lazertinib/Pemetrexed/Carboplatin After Osimertinib Failure 
+NCT00749567 Combination of Erlotinib and Bevacizumab as Second-line Trea</title></path><path d="M100.0 100.0 L156.43 22.33 A96 96 0 1 1 22.33 43.57 Z" fill="#1d76c2" stroke="#ffffff" stroke-width="2"><title>Completed: 15
+NCT02823990 TG4010 and Nivolumab in Patients With Lung Cancer
+NCT03083808 Phase II Trial of Continuation Therapy in Advanced NSCLC
+NCT03242915 Pembrolizumab Plus Chemotherapy in NSCLC With Targetable Gen
+NCT01948141 Nintedanib in Treating Patients With Advanced Non-Small Cell
+NCT01702844 Single Arm on the Tolerability of Weekly Nab-paclitaxel
+NCT02047344 Efficacy, Safety and Pharmacokinetics Study of Antroquinonol
+NCT03647488 Study of Capmatinib and Spartalizumab Combination Therapy vs
+NCT01620190 Paclitaxel Albumin-Stabilized Nanoparticle Formulation in Tr
+NCT01922583 AUY922 in Patient With Stage IV NSCLC
+NCT02625168 Afatinib vs Erlotinib as 2nd TKI After Failure to 1st TKI an
+NCT01529112 A Study Comparing the Combination of the Best Supportive Car
+NCT04681131 CAB-AXL-ADC Safety and Efficacy Study in Adults With NSCLC
+NCT03940703 A Study of Tepotinib Plus Osimertinib in Osimertinib Relapse
+NCT01138163 Study of Bavituximab Plus Docetaxel in Patients With Locally
+NCT02450539 A Study of Abemaciclib (LY2835219) in Participants With Stag</title></path><path d="M100.0 100.0 L22.33 43.57 A96 96 0 0 1 70.33 8.70 Z" fill="#e0a21b" stroke="#ffffff" stroke-width="2"><title>Stopped for efficacy or futility: 2
+NCT02454842 Study for Treatment With TH-4000 (Tarloxotinib) in Epidermal
+NCT02093962 Study of TH-302 or Placebo in Combination With Pemetrexed in</title></path><path d="M100.0 100.0 L70.33 8.70 A96 96 0 0 1 100.00 4.00 Z" fill="#d5dde6" stroke="#ffffff" stroke-width="2"><title>Still open after the window: 1
+NCT04606771 A Study Comparing Savolitinib Plus Osimertinib vs Savolitini</title></path><text x="118.4" y="43.4" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#ffffff" pointer-events="none">10%</text><text x="109.3" y="158.8" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#ffffff" pointer-events="none">75%</text><text x="65.0" y="51.8" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#10243a" pointer-events="none">10%</text></svg>
+    <div class="pie-legend">
+      <div class="pie-row">
+        <span class="sw" style="background:#d23369;"></span>
+        <span>Failed to recruit: no detail given</span>
+        <span class="n">2 (10%)</span>
+      </div>
+      <div class="pie-row">
+        <span class="sw" style="background:#1d76c2;"></span>
+        <span>Completed</span>
+        <span class="n">15 (75%)</span>
+      </div>
+      <div class="pie-row">
+        <span class="sw" style="background:#e0a21b;"></span>
+        <span>Stopped for efficacy or futility</span>
+        <span class="n">2 (10%)</span>
+      </div>
+      <div class="pie-row">
+        <span class="sw" style="background:#d5dde6;"></span>
+        <span>Still open after the window</span>
+        <span class="n">1 (5%)</span>
+      </div>
+    </div>
+  </div>
+  <p class="muted">Each close precedent counted once; hover a slice for its trials. A failure is a stop within four years of the start for a recruitment reason; a trial that stopped later, or was still open when its four years ended, does not count as one, whatever its reason. Stop categories follow Bowling et al. (2026).</p>
+  <h2>The plan as profiled</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Entry</th>
+        <th>Value</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Trial purpose</td>
+        <td>Treatment</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Tumour and setting</td>
+        <td>Metastatic non-squamous non-small-cell lung cancer</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Line of therapy</td>
+        <td>Previously treated: progression after platinum-based chemotherapy and a PD-1 or PD-L1 inhibitor</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Biomarker selection</td>
+        <td>No known EGFR or ALK alteration (EGFR/ALK negative)</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Intervention</td>
+        <td>ZX-101</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Comparator</td>
+        <td>None (no control arm)</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Primary endpoint</td>
+        <td>Objective response rate by RECIST 1.1</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Statistical assumptions</td>
+        <td>Simon two-stage design; null response rate 10% vs alternative 25%; one-sided alpha 0.05; 80% power; 18 patients in stage 1, 43 in total</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Planned enrollment</td>
+        <td>43</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Accrual period (months)</td>
+        <td>24</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Number of sites</td>
+        <td>6</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Countries</td>
+        <td>United States</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Sponsor</td>
+        <td>Example University Cancer Center</td>
+        <td>stated</td>
+      </tr>
+      <tr>
+        <td>Sponsor class</td>
+        <td>Academic or non-profit</td>
+        <td>inferred</td>
+      </tr>
+      <tr>
+        <td>Planned start</td>
+        <td>2027-03</td>
+        <td>stated</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <strong>Eligibility restrictions</strong>
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Criterion</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>brain metastases</td>
+        <td>Excluded if brain metastases are untreated or symptomatic</td>
+      </tr>
+      <tr>
+        <td>organ function</td>
+        <td>Excluded if creatinine clearance is below 60 mL/min</td>
+      </tr>
+      <tr>
+        <td>performance status</td>
+        <td>Excluded if ECOG performance status is 2 or more</td>
+      </tr>
+      <tr>
+        <td>prior or concurrent disease</td>
+        <td>Excluded if prior malignancy within 5 years</td>
+      </tr>
+      <tr>
+        <td>infection</td>
+        <td>Excluded if known HIV infection</td>
+      </tr>
+      <tr>
+        <td>washout</td>
+        <td>Excluded if anticancer therapy within 4 weeks before the first dose</td>
+      </tr>
+      <tr>
+        <td>tissue or procedure</td>
+        <td>Fresh tumour biopsy required at screening</td>
+      </tr>
+    </tbody>
+  </table>
+  <h2>Precedents, ranked by weight (20)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>NCT</th>
+        <th>Title</th>
+        <th>Weight</th>
+        <th>Outcome</th>
+        <th>Tumour</th>
+        <th>Line</th>
+        <th>Biomarker</th>
+        <th>Purpose</th>
+        <th>Eligibility</th>
+        <th>Start</th>
+        <th>Sponsor</th>
+        <th>Sites</th>
+        <th>Enrolled</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT02823990">NCT02823990</a></td>
+        <td>TG4010 and Nivolumab in Patients With Lung Cancer</td>
+        <td><span class="nw"><span class="wbar"><span style="width:100%"></span></span><span class="wnum">1.00</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, organ function, performance status, prior or concurrent disease, washout</td>
+        <td>2016-12</td>
+        <td>Academic or non-profit</td>
+        <td>4</td>
+        <td>13</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT03083808">NCT03083808</a></td>
+        <td>Phase II Trial of Continuation Therapy in Advanced NSCLC</td>
+        <td><span class="nw"><span class="wbar"><span style="width:64%"></span></span><span class="wnum">0.64</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, other specific, performance status, prior or concurrent disease, washout</td>
+        <td>2017-03</td>
+        <td>Academic or non-profit</td>
+        <td>5</td>
+        <td>35</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT03242915">NCT03242915</a></td>
+        <td>Pembrolizumab Plus Chemotherapy in NSCLC With Targetable Genetic Alterations After Progres</td>
+        <td><span class="nw"><span class="wbar"><span style="width:51%"></span></span><span class="wnum">0.51</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-different">different</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, performance status, prior or concurrent disease, washout</td>
+        <td>2017-10</td>
+        <td>Academic or non-profit</td>
+        <td>7</td>
+        <td>33</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT01948141">NCT01948141</a></td>
+        <td>Nintedanib in Treating Patients With Advanced Non-Small Cell Lung Cancer Who Have Failed U</td>
+        <td><span class="nw"><span class="wbar"><span style="width:40%"></span></span><span class="wnum">0.40</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, organ function, other specific, performance status, prior or concurrent disease, washout</td>
+        <td>2014-01</td>
+        <td>Academic or non-profit</td>
+        <td>2</td>
+        <td>6</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT01702844">NCT01702844</a></td>
+        <td>Single Arm on the Tolerability of Weekly Nab-paclitaxel</td>
+        <td><span class="nw"><span class="wbar"><span style="width:32%"></span></span><span class="wnum">0.32</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td>Treatment</td>
+        <td>age, brain metastases, infection, organ function, other specific, performance status, prior or concurrent disease, washout</td>
+        <td>2013-06</td>
+        <td>Academic or non-profit</td>
+        <td>8</td>
+        <td>42</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT05477615">NCT05477615</a></td>
+        <td>Lazertinib/Pemetrexed/Carboplatin After Osimertinib Failure in NSCLC With Brain Metastases</td>
+        <td><span class="nw"><span class="wbar"><span style="width:28%"></span></span><span class="wnum">0.28</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#d23369;"></span>Failed to recruit</span><div class="ou-reason">No detail given</div></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-different">different</span></td>
+        <td>Treatment</td>
+        <td>infection, organ function, other specific, performance status, prior or concurrent disease, washout</td>
+        <td>2022-08</td>
+        <td>Academic or non-profit</td>
+        <td>6</td>
+        <td>14</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT02047344">NCT02047344</a></td>
+        <td>Efficacy, Safety and Pharmacokinetics Study of Antroquinonol to Treat NSCLC</td>
+        <td><span class="nw"><span class="wbar"><span style="width:28%"></span></span><span class="wnum">0.28</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, organ function, performance status, prior or concurrent disease, washout</td>
+        <td>2013-10</td>
+        <td>Industry</td>
+        <td>10</td>
+        <td>31</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT00749567">NCT00749567</a></td>
+        <td>Combination of Erlotinib and Bevacizumab as Second-line Treatment in Patients With Non-sma</td>
+        <td><span class="nw"><span class="wbar"><span style="width:22%"></span></span><span class="wnum">0.22</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#d23369;"></span>Failed to recruit</span><div class="ou-reason">No detail given</div></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, organ function, other specific, performance status, prior or concurrent disease, washout</td>
+        <td>2008-07</td>
+        <td>NIH or cooperative group</td>
+        <td>10</td>
+        <td>13</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT03647488">NCT03647488</a></td>
+        <td>Study of Capmatinib and Spartalizumab Combination Therapy vs Docetaxel in Non-small Cell L</td>
+        <td><span class="nw"><span class="wbar"><span style="width:22%"></span></span><span class="wnum">0.22</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, other specific, washout</td>
+        <td>2018-12</td>
+        <td>Industry</td>
+        <td>8</td>
+        <td>18</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT01620190">NCT01620190</a></td>
+        <td>Paclitaxel Albumin-Stabilized Nanoparticle Formulation in Treating Patients With Previousl</td>
+        <td><span class="nw"><span class="wbar"><span style="width:21%"></span></span><span class="wnum">0.21</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-different">different</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, organ function, performance status, prior or concurrent disease, washout</td>
+        <td>2012-12</td>
+        <td>Academic or non-profit</td>
+        <td>12</td>
+        <td>26</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT02454842">NCT02454842</a></td>
+        <td>Study for Treatment With TH-4000 (Tarloxotinib) in Epidermal Growth Factor Receptor (EGFR)</td>
+        <td><span class="nw"><span class="wbar"><span style="width:19%"></span></span><span class="wnum">0.19</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#e0a21b;"></span>Stopped, not for recruitment</span><div class="ou-reason">Efficacy or futility</div></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-different">different</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, performance status, prior or concurrent disease, tissue or procedure, washout</td>
+        <td>2015-06</td>
+        <td>Industry</td>
+        <td>12</td>
+        <td>21</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT01922583">NCT01922583</a></td>
+        <td>AUY922 in Patient With Stage IV NSCLC</td>
+        <td><span class="nw"><span class="wbar"><span style="width:16%"></span></span><span class="wnum">0.16</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-different">different</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, organ function, performance status, prior or concurrent disease, washout</td>
+        <td>2014-01</td>
+        <td>Academic or non-profit</td>
+        <td>3</td>
+        <td>31</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT02625168">NCT02625168</a></td>
+        <td>Afatinib vs Erlotinib as 2nd TKI After Failure to 1st TKI and Chemotherapy for Metastatic </td>
+        <td><span class="nw"><span class="wbar"><span style="width:14%"></span></span><span class="wnum">0.14</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-different">different</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, organ function, other specific, performance status, prior or concurrent disease</td>
+        <td>2013-01</td>
+        <td>Academic or non-profit</td>
+        <td>1</td>
+        <td>25</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT04606771">NCT04606771</a></td>
+        <td>A Study Comparing Savolitinib Plus Osimertinib vs Savolitinib Plus Placebo in Patients Wit</td>
+        <td><span class="nw"><span class="wbar"><span style="width:11%"></span></span><span class="wnum">0.11</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#c9d3de;"></span>Still open after the window</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-different">different</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, performance status, prior or concurrent disease, tissue or procedure, washout</td>
+        <td>2020-09</td>
+        <td>Industry</td>
+        <td>21</td>
+        <td>30</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT01529112">NCT01529112</a></td>
+        <td>A Study Comparing the Combination of the Best Supportive Care Plus E7080 Versus Best Suppo</td>
+        <td><span class="nw"><span class="wbar"><span style="width:10%"></span></span><span class="wnum">0.10</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, organ function, performance status, prior or concurrent disease, washout</td>
+        <td>2011-11</td>
+        <td>Industry</td>
+        <td>50</td>
+        <td>135</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT04681131">NCT04681131</a></td>
+        <td>CAB-AXL-ADC Safety and Efficacy Study in Adults With NSCLC</td>
+        <td><span class="nw"><span class="wbar"><span style="width:10%"></span></span><span class="wnum">0.10</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, performance status, prior or concurrent disease, washout</td>
+        <td>2021-03</td>
+        <td>Industry</td>
+        <td>60</td>
+        <td>85</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT03940703">NCT03940703</a></td>
+        <td>A Study of Tepotinib Plus Osimertinib in Osimertinib Relapsed MET Amplified NSCLC (INSIGHT</td>
+        <td><span class="nw"><span class="wbar"><span style="width:10%"></span></span><span class="wnum">0.10</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-different">different</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, other specific, performance status, prior or concurrent disease, tissue or procedure</td>
+        <td>2019-09</td>
+        <td>Industry</td>
+        <td>179</td>
+        <td>140</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT01138163">NCT01138163</a></td>
+        <td>Study of Bavituximab Plus Docetaxel in Patients With Locally Advanced or Metastatic Non-Sq</td>
+        <td><span class="nw"><span class="wbar"><span style="width:9%"></span></span><span class="wnum">0.09</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, organ function, other specific, performance status, prior or concurrent disease, washout</td>
+        <td>2010-06</td>
+        <td>Industry</td>
+        <td>53</td>
+        <td>121</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT02093962">NCT02093962</a></td>
+        <td>Study of TH-302 or Placebo in Combination With Pemetrexed in Patients With Non-squamous No</td>
+        <td><span class="nw"><span class="wbar"><span style="width:9%"></span></span><span class="wnum">0.09</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#e0a21b;"></span>Stopped, not for recruitment</span><div class="ou-reason">Efficacy or futility</div></td>
+        <td><span class="lv lv-same">same</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, infection, other specific, performance status, prior or concurrent disease, washout</td>
+        <td>2014-06</td>
+        <td>Industry</td>
+        <td>80</td>
+        <td>265</td>
+      </tr>
+      <tr class="close">
+        <td><a href="https://clinicaltrials.gov/study/NCT02450539">NCT02450539</a></td>
+        <td>A Study of Abemaciclib (LY2835219) in Participants With Stage IV Squamous Non-small Cell L</td>
+        <td><span class="nw"><span class="wbar"><span style="width:5%"></span></span><span class="wnum">0.05</span></span></td>
+        <td><span class="nw"><span class="ou-dot" style="background:#1d76c2;"></span>Completed</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td><span class="lv lv-adjacent">adjacent</span></td>
+        <td>Treatment</td>
+        <td>brain metastases, other specific, performance status, washout</td>
+        <td>2015-08</td>
+        <td>Industry</td>
+        <td>51</td>
+        <td>159</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="muted">Levels from the matcher (claude-opus-5-5); ? marks a judgment call; * marks a level the user set. A blue left edge marks a close precedent (same or adjacent on tumour and line), counted in the evidence tier. Weight: similarity to the plan over every attribute (tumour and setting, line, biomarker, eligibility and design), relative to the most similar precedent (1.00); higher is more similar. A precedent is close when it is same or adjacent on tumour and line alone, so a trial that differs on line can still carry a high weight. Condition group: 2346 trials, 818 with a closed window and known status.</p>
+  <h2>Questions answered and overrides</h2>
+  <p class="muted">None.</p>
+  <h2>What-if suggestions</h2>
+  <p class="muted">The advisor is an LLM with its own skill and a memory of the session. Code calls it only for contrasts between close precedents in which both sides are at least indicative and the precedents that made the change failed to recruit less often; it shows no change the precedents do not favour.</p>
+  <p>The close precedents give indicative evidence, and every listed contrast has a difference interval that includes no difference, so all suggestions are suggestive only. Recruitment failures among precedents gave no detailed reason beyond slow or poor accrual. That makes eligibility and site count plausible but unproven levers. Relaxing the creatinine clearance and HIV exclusions, both backed by published guidance, is the better-supported option. Adding sites rests on the weakest contrast. Efficacy stops are context only.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Field</th>
+        <th>Change</th>
+        <th>Support</th>
+        <th>Precedents (code)</th>
+        <th>Guidance</th>
+        <th>Rationale</th>
+        <th>Cost to weigh</th>
+        <th>Code checks</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>organ function</td>
+        <td>Lower the creatinine clearance threshold, for example toward the more liberal levels in published guidance, unless ZX-101 is mainly cleared by the kidney.</td>
+        <td>Suggestive: the contrast favours the change, but its interval includes no difference</td>
+        <td><span class="dpill dpill-better">18 points fewer failures</span><br>as planned 18% [4%, 47%] (11 trials) against changed 0% [0%, 24%] (9 trials); tier indicative</td>
+        <td>FDA, Cancer Clinical Trial Eligibility Criteria: Patients with Organ Dysfunction or Prior or Concurrent Malignancies, final guidance, July 2020; FDA, Laboratory Values, final guidance, July 2026; Kim et al. 2017</td>
+        <td>Close precedents without an organ function restriction failed to recruit less often than those with one. Both precedents that stopped for slow or poor accrual carried an organ function restriction. The cited guidance recommends liberal creatinine clearance criteria unless the drug is renally cleared. The interval includes no difference, and these trials differ on other features too.</td>
+        <td>If ZX-101 or its metabolites are renally cleared, or the drug is nephrotoxic, reduced clearance could raise exposure and toxicity. The team may then need dose adjustment or added renal safety monitoring. Pharmacokinetic data should decide the threshold.</td>
+        <td><span class="pass">passed</span></td>
+      </tr>
+      <tr>
+        <td>infection</td>
+        <td>Allow people with HIV whose infection is well controlled on antiretroviral therapy, with stated thresholds for CD4 count and viral load, instead of excluding any known HIV infection.</td>
+        <td>Suggestive: the contrast favours the change, but its interval includes no difference</td>
+        <td><span class="dpill dpill-better">14 points fewer failures</span><br>as planned 14% [3%, 38%] (14 trials) against changed 0% [0%, 33%] (6 trials); tier indicative</td>
+        <td>FDA, Cancer Clinical Trial Eligibility Criteria: Patients with HIV, Hepatitis B Virus, or Hepatitis C Virus Infections, final guidance, July 2020; Kim et al. 2017</td>
+        <td>Close precedents without an infection restriction failed to recruit less often than those with one. Both accrual-failure precedents excluded on infection. The cited guidance recommends including healthy people with HIV at low risk of AIDS-related outcomes. The interval includes no difference, so this is an association only.</td>
+        <td>The team must check drug-drug interactions between ZX-101 and antiretroviral regimens, for example through CYP metabolism. It must also consider any immunologic mechanism of ZX-101 that could interact with HIV. Monitoring of viral load and CD4 count may be needed.</td>
+        <td><span class="pass">passed</span></td>
+      </tr>
+      <tr>
+        <td>sites</td>
+        <td>Consider adding sites beyond the planned 6, or keep backup sites ready to open if stage 1 accrual is slow.</td>
+        <td>Suggestive: the contrast favours the change, but its interval includes no difference</td>
+        <td><span class="dpill dpill-better">3 points fewer failures</span><br>as planned 12% [1%, 45%] (8 trials) against changed 9% [1%, 35%] (11 trials); tier indicative</td>
+        <td></td>
+        <td>Close precedents with more sites failed to recruit slightly less often. The difference is small and its interval is wide around no difference, so this is the weakest signal. Both accrual-failure precedents cited only slow or poor accrual, which is consistent with, but does not establish, a site-capacity problem.</td>
+        <td>More sites add cost, contracting and start-up time and coordination work for an academic sponsor. They can also make biopsy handling and response assessment less consistent. The evidence alone does not justify this cost.</td>
+        <td><span class="pass">passed</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <strong>Context (fixed parts of the plan)</strong>
+  </p>
+  <ul>
+    <li>
+      <strong>sponsor class: </strong>
+      The plan has an academic sponsor without a stated industry collaborator. The precedents that failed to recruit were academic or cooperative-group trials without an industry collaborator, while many completed academic precedents had one. This cannot be changed through the protocol, but it may bear on resources for accrual.
+    </li>
+    <li>
+      <strong>competition: </strong>
+      No precedent stop reason named competing trials or a change in standard of care. Two precedents stopped for lack of efficacy (NCT02454842, NCT02093962); these are not recruitment failures, and no protocol change addresses them.
+    </li>
+  </ul>
+  <p>
+    <strong>Questions for the team</strong>
+  </p>
+  <ul>
+    <li>Is ZX-101 or any active metabolite renally cleared or nephrotoxic, and what pharmacokinetic data support the creatinine clearance &lt; 60 mL/min threshold?</li>
+    <li>Are there known drug-drug interactions between ZX-101 and common antiretroviral regimens?</li>
+    <li>What does the mandatory fresh tumour biopsy serve? Could archival tissue be accepted, or the biopsy made optional, without losing a key endpoint?</li>
+    <li>The Simon design states no dropout allowance. How will non-evaluable patients be handled within the 43 planned?</li>
+    <li>Is the 24-month accrual period based on screening logs from the 6 planned sites for this post-platinum, post-PD-(L)1 population?</li>
+  </ul>
+  <p>
+    <strong>Advisor runs in this session</strong>
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Trigger</th>
+        <th>Run</th>
+        <th>Contrasts read</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>2026-12-22 16:02:46</td>
+        <td>asked by the user</td>
+        <td>called, about $0.081</td>
+        <td>organ function, infection, sites</td>
+      </tr>
+    </tbody>
+  </table>
+  <h2>Pooled forecast (background)</h2>
+  <p>Probability of recruitment failure for the plan: 11.9% (80% interval 9.1% to 14.9%). All phase II cancer trials 9.9% (n = 11,847); condition group 11.9% (n = 797); prior strength m = 208; share of the forecast from the precedents 0.3%.</p>
+  <p class="muted">The forecast weights every precedent read and shrinks them toward the condition group's rate, so its interval stays narrow when precedents are few; the evidence tier counts the close precedents alone.</p>
+  <h2>How the dossier was made</h2>
+  <p class="muted">Agents: profiler claude-opus-5-5 (medium); verifier claude-opus-5-5 (medium); matcher claude-opus-5-5 (medium); labeller claude-opus-5-5 (medium); adjudicator claude-opus-5-5 (medium); advisor claude-opus-5-5 (medium); sponsor claude-opus-5-5 (medium). Instructions: profiler 3.4, verifier 3.4, matcher 4.2, target_view 3, labeller 2.4, adjudicator 2.5, advisor 3.3. Ranking: key attributes; 20 candidates read, 1 read each. Language models read and explain; code computes every number and checks every quote.</p>
+  <p class="muted">Precedents describe what happened to trials like the plan. Differences between precedents are associations in the registry, not effects of a design choice. Registry fields come from the records as they stand today, not as they stood when each trial started.</p>
+</body>
+</html>

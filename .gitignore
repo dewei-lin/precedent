@@ -1,0 +1,30 @@
+# Your API key and local R files
+.Renviron
+.Rhistory
+.RData
+.Rproj.user/
+
+# Readings, logs and records saved while the app runs
+cache/
+
+# The registry file the app reads is part of the repository; other local data is not
+data/*
+!data/registry_onc2.duckdb
+*.wal
+
+# One example plan and its dossier; earlier example plans stay local
+examples/*
+!examples/example_synopsis_onc.txt
+!examples/example_dossier.rds
+!examples/example_dossier_report.html
+
+# The superseded first draft, and the scripts of the model tests, which read cached runs
+archive/
+scripts/*
+!scripts/install_packages.R
+!scripts/load.R
+!scripts/build_registry_onc.R
+!scripts/app_test.R
+!scripts/build_example.R
+!scripts/export_skills.R
+!scripts/label_registry_onc.R

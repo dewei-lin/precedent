@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "properties": {
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "related": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "expanded_name": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "matches",
+    "related",
+    "expanded_name",
+    "reason"
+  ],
+  "additionalProperties": false
+}

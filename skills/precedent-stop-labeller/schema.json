@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "properties": {
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "recruitment",
+              "safety",
+              "efficacy_futility",
+              "business_strategic",
+              "other"
+            ]
+          },
+          "quote": {
+            "type": "string",
+            "description": "verbatim words of the text that state the reason"
+          }
+        },
+        "required": [
+          "category",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "subreason": {
+      "type": "string",
+      "enum": [
+        "eligible_pool",
+        "competition",
+        "site_operational",
+        "no_detail",
+        "not_applicable"
+      ]
+    },
+    "other_detail": {
+      "type": "string",
+      "enum": [
+        "operational",
+        "retention",
+        "earlier_phase",
+        "unclear",
+        "not_applicable"
+      ]
+    }
+  },
+  "required": [
+    "reasons",
+    "subreason",
+    "other_detail"
+  ],
+  "additionalProperties": false
+}

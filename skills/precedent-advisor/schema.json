@@ -1,0 +1,124 @@
+{
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "at most 80 words, no computed numbers"
+    },
+    "suggestions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "organ_function",
+              "infection",
+              "sites"
+            ]
+          },
+          "change": {
+            "type": "string",
+            "description": "the change in one sentence"
+          },
+          "plan_quote": {
+            "type": "string",
+            "description": "verbatim passage of the plan that the change concerns, or empty"
+          },
+          "contrast_id": {
+            "type": "string",
+            "enum": [
+              "C_organ_function",
+              "C_infection",
+              "C_sites"
+            ]
+          },
+          "precedent_ncts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "guidance_id": {
+            "type": "string",
+            "enum": [
+              "G_organ",
+              "G_infection",
+              "none"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "description": "at most 70 words, no computed numbers"
+          },
+          "scientific_cost": {
+            "type": "string",
+            "description": "what the team must weigh before making the change"
+          },
+          "strength": {
+            "type": "string",
+            "enum": [
+              "supported_by_contrast",
+              "contrast_suggestive_only"
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "change",
+          "plan_quote",
+          "contrast_id",
+          "precedent_ncts",
+          "guidance_id",
+          "rationale",
+          "scientific_cost",
+          "strength"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "context_notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "indication",
+              "biomarker",
+              "intervention",
+              "phase",
+              "sponsor_name",
+              "sponsor_class",
+              "planned_start",
+              "competition"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "questions_for_team": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "summary",
+    "suggestions",
+    "context_notes",
+    "questions_for_team"
+  ],
+  "additionalProperties": false
+}

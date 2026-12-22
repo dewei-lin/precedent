@@ -1,0 +1,135 @@
+{
+  "type": "object",
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "purpose",
+              "indication",
+              "line_of_therapy",
+              "biomarker",
+              "intervention",
+              "phase",
+              "comparator",
+              "masking",
+              "primary_endpoint",
+              "statistical_assumptions",
+              "enrollment",
+              "accrual_months",
+              "sites",
+              "countries",
+              "sponsor_name",
+              "sponsor_class",
+              "planned_start"
+            ]
+          },
+          "value": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "inferred",
+              "not_stated"
+            ]
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "value",
+          "status",
+          "quotes",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "eligibility": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "stated",
+            "inferred",
+            "not_stated"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "type": "string",
+                "enum": [
+                  "cns_metastases",
+                  "organ_function",
+                  "infection",
+                  "prior_or_concurrent_disease",
+                  "age",
+                  "performance_status",
+                  "washout",
+                  "tissue_or_procedure",
+                  "other_specific"
+                ]
+              },
+              "criterion": {
+                "type": "string"
+              },
+              "quotes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "category",
+              "criterion",
+              "quotes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "items",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "mesh_term": {
+      "type": "string"
+    },
+    "mesh_broader": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "entries",
+    "eligibility",
+    "mesh_term",
+    "mesh_broader"
+  ],
+  "additionalProperties": false
+}

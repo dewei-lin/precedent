@@ -1,0 +1,165 @@
+{
+  "type": "object",
+  "properties": {
+    "ind": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "at most 40 words"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "same",
+            "adjacent",
+            "different",
+            "not_reported"
+          ]
+        },
+        "quote": {
+          "type": "string",
+          "description": "verbatim passage of the candidate record, or empty"
+        },
+        "settled": {
+          "type": "string",
+          "enum": [
+            "settled",
+            "judgment_call"
+          ]
+        },
+        "question": {
+          "type": "string",
+          "description": "for a judgment call, at most 30 words; otherwise empty"
+        }
+      },
+      "required": [
+        "reason",
+        "level",
+        "quote",
+        "settled",
+        "question"
+      ],
+      "additionalProperties": false
+    },
+    "line": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "at most 40 words"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "same",
+            "adjacent",
+            "different",
+            "not_reported"
+          ]
+        },
+        "quote": {
+          "type": "string",
+          "description": "verbatim passage of the candidate record, or empty"
+        },
+        "settled": {
+          "type": "string",
+          "enum": [
+            "settled",
+            "judgment_call"
+          ]
+        },
+        "question": {
+          "type": "string",
+          "description": "for a judgment call, at most 30 words; otherwise empty"
+        }
+      },
+      "required": [
+        "reason",
+        "level",
+        "quote",
+        "settled",
+        "question"
+      ],
+      "additionalProperties": false
+    },
+    "bio": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "at most 40 words"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "same",
+            "adjacent",
+            "different",
+            "not_reported"
+          ]
+        },
+        "quote": {
+          "type": "string",
+          "description": "verbatim passage of the candidate record, or empty"
+        },
+        "settled": {
+          "type": "string",
+          "enum": [
+            "settled",
+            "judgment_call"
+          ]
+        },
+        "question": {
+          "type": "string",
+          "description": "for a judgment call, at most 30 words; otherwise empty"
+        }
+      },
+      "required": [
+        "reason",
+        "level",
+        "quote",
+        "settled",
+        "question"
+      ],
+      "additionalProperties": false
+    },
+    "elig_categories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "cns_metastases",
+              "organ_function",
+              "infection",
+              "prior_or_concurrent_disease",
+              "performance_status",
+              "washout",
+              "tissue_or_procedure",
+              "other_specific"
+            ]
+          },
+          "quote": {
+            "type": "string",
+            "description": "verbatim passage of the candidate record"
+          }
+        },
+        "required": [
+          "category",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "ind",
+    "line",
+    "bio",
+    "elig_categories"
+  ],
+  "additionalProperties": false
+}

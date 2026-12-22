@@ -1,0 +1,4 @@
+# Your Anthropic API key. Get one at https://platform.claude.com/settings/keys
+# Copy the line below into the file .Renviron in your home folder (in R: file.edit("~/.Renviron")),
+# paste the key after the equals sign, save, and restart R. Never commit a file that holds your key.
+ANTHROPIC_API_KEY=

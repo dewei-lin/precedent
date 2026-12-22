@@ -1,0 +1,88 @@
+{
+  "type": "object",
+  "properties": {
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "purpose",
+              "indication",
+              "mesh_term",
+              "line_of_therapy",
+              "biomarker",
+              "eligibility",
+              "intervention",
+              "phase",
+              "comparator",
+              "masking",
+              "primary_endpoint",
+              "statistical_assumptions",
+              "enrollment",
+              "accrual_months",
+              "sites",
+              "countries",
+              "sponsor_name",
+              "sponsor_class",
+              "planned_start"
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "omission",
+              "unsupported",
+              "wrong_field",
+              "wrong_value",
+              "wrong_category",
+              "none"
+            ]
+          },
+          "corrected_value": {
+            "type": "string"
+          },
+          "eligibility_category": {
+            "type": "string",
+            "enum": [
+              "cns_metastases",
+              "organ_function",
+              "infection",
+              "prior_or_concurrent_disease",
+              "age",
+              "performance_status",
+              "washout",
+              "tissue_or_procedure",
+              "other_specific",
+              "not_applicable"
+            ]
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "field",
+          "explanation",
+          "problem",
+          "corrected_value",
+          "eligibility_category",
+          "quotes"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "flags"
+  ],
+  "additionalProperties": false
+}
