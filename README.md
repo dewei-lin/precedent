@@ -16,7 +16,7 @@ options(timeout = 600)               # time for the download, about 13 MB
 shiny::runGitHub("precedent", "dewei-lin")
 ```
 
-The app opens in your browser once R has downloaded and prepared the trial registry, which takes about a minute. Choose **Start**, then upload a protocol, paste a synopsis, or enter the NCT number of a registered trial. A dossier of 20 trials costs about $1.30 in API calls; the app shows an estimate before the run and lets you change the model of each step.
+The app opens in your browser once R has downloaded and prepared the trial registry, which can take up to a minute. Choose **Start**, then upload a protocol, paste a synopsis, or enter the NCT number of a registered trial. A dossier of 20 trials costs about $1.30 in API calls; the app shows an estimate before the run and lets you change the model of each step.
 
 **No key yet?** Leave the quotes empty and choose **Open the example dossier**. The example makes no API calls.
 

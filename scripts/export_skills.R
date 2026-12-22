@@ -62,8 +62,8 @@ TEXT <- list(
     "The matcher compares the profile with registered trials, and the advisor reads it. The profiler computes nothing:",
     "code checks its quotes and asks the planner about every entry the profiler could not settle."),
   input = paste("One user message: `Planned trial:` followed by the synopsis or protocol excerpt. A plan loaded from a",
-    "registry record arrives in the same form, built from the record without its status, dates, results, stop reason",
-    "or enrollment."),
+    "registry record arrives in the same form, built from the record without its status, completion dates, results or",
+    "stop reason; its enrollment is included only while the record gives it as an estimate."),
   output = paste("A JSON object that follows `schema.json`: one entry per field with its value, status, quotes and note,",
     "and the eligibility items, each with a category and its quotes. Category fields take one of the listed codes."),
   checks = c(

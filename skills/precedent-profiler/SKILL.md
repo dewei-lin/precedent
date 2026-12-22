@@ -20,7 +20,7 @@ Send the instructions below as the system prompt and the input as the user messa
 
 ## Input
 
-One user message: `Planned trial:` followed by the synopsis or protocol excerpt. A plan loaded from a registry record arrives in the same form, built from the record without its status, dates, results, stop reason or enrollment.
+One user message: `Planned trial:` followed by the synopsis or protocol excerpt. A plan loaded from a registry record arrives in the same form, built from the record without its status, completion dates, results or stop reason; its enrollment is included only while the record gives it as an estimate.
 
 `example-input.md` shows a request built from the example plan.
 
