@@ -56,11 +56,18 @@ rank_tokens <- function(x) {
   unique(t[nchar(t) >= 3 & !t %in% .RANK_STOP & !grepl("^[0-9]+$", t)])
 }
 
-# Rarity of each word across the registry's conditions and titles: log(N / df).
-rank_idf <- function(tr) {
-  toks <- lapply(paste(tr$conditions, tr$title, tr$official_title), rank_tokens)
-  df <- table(unlist(toks))
-  setNames(log(length(toks) / as.numeric(df)), names(df))
+# Rarity of each word across the conditions and titles of phase II cancer trials: log(N / df), with N
+# trials in all and df trials that have the word. The condition group is known in full; the trials outside
+# it are represented by a sample, whose counts are scaled up (R/search.R draws it: every trial first posted
+# in a March). On the 25 rated plans of scripts/ranking_tiered_eval.R these weights chose 19.7 of the same
+# 20 trials, on average, as weights from all 30,818 trials, and put the trials the matcher called close
+# ahead of the others equally often (concordance 0.74 with either; 2026-12-22).
+trial_words <- function(tr) lapply(paste(tr$conditions, tr$title, tr$official_title), rank_tokens)
+rank_idf <- function(tr) word_rarity(trial_words(tr))
+word_rarity <- function(group, sample = list(), n_all = length(group)) {
+  a <- table(unlist(group)); b <- table(unlist(sample)); w <- union(names(a), names(b))
+  n <- function(d) { x <- as.numeric(d[w]); x[is.na(x)] <- 0; x }
+  setNames(log(n_all / (n(a) + (if (length(sample)) (n_all - length(group)) / length(sample) else 0) * n(b))), w)
 }
 
 # Tumour score: F-measure of two rarity-weighted shares. Recall: the share of the
@@ -109,8 +116,8 @@ MARKER_RX <- c(egfr = "egfr", alk = "\\balk\\b", ros1 = "ros1", braf = "braf", k
 # trials, and microsatellite-stable does not match MSI-high. HER2 and hormone receptors already
 # have their own polarity tags. Positive tags skip the rewritten "neg_" words.
 .NEG_MARKERS <- c("egfr", "alk", "ros1", "braf", "kras", "nras", "ret", "ntrk", "pik3ca", "fgfr", "idh", "flt3", "brca", "kit")
-.marker_text <- function(x) {
-  x <- tolower(paste(x[!is.na(x)], collapse = " "))
+.marker_text <- function(x) .marker_words(tolower(paste(x[!is.na(x)], collapse = " ")))
+.marker_words <- function(x) {   # several texts at once
   m <- paste(.NEG_MARKERS, collapse = "|")
   x <- gsub("\\b(all[- ]?)?[kn]?ras[- ]?(wild[- ]?type|wt|non[- ]?mutated|unmutated)\\b", " neg_ras ", x, perl = TRUE)
   x <- gsub(sprintf("\\b(%s)[- ]?(wild[- ]?type|wt|negative|non[- ]?mutated|unmutated|non[- ]?amplified)\\b", m), " neg_\\1 ", x, perl = TRUE)
@@ -120,15 +127,17 @@ MARKER_RX <- c(egfr = "egfr", alk = "\\balk\\b", ros1 = "ros1", braf = "braf", k
   gsub("microsatellite[- ]stable|\\bmss\\b|\\bpmmr\\b|mismatch[- ]repair[- ]proficient|proficient mismatch[- ]repair", " neg_msi ", x, perl = TRUE)
 }
 MARKER_NEG_RX <- setNames(paste0("\\bneg_", c(.NEG_MARKERS, "ras"), "\\b"), paste0("neg_", c(.NEG_MARKERS, "ras")))
-.marker_tags <- function(x) {
-  x <- .marker_text(x)
-  pos <- MARKER_RX[!names(MARKER_RX) %in% "neg_msi"]
-  c(names(pos)[vapply(pos, function(r) grepl(paste0("(?<!neg_)(?:", r, ")"), x, perl = TRUE), TRUE)],
-    if (grepl("neg_msi", x, fixed = TRUE)) "neg_msi",
-    names(MARKER_NEG_RX)[vapply(MARKER_NEG_RX, function(r) grepl(r, x, perl = TRUE), TRUE)])
+.MARKER_POS_RX <- local({ p <- MARKER_RX[names(MARKER_RX) != "neg_msi"]; setNames(paste0("(?<!neg_)(?:", p, ")"), names(p)) })
+.marker_tags <- function(x) .tags_each(.marker_text(x), .MARKER_ALL_RX)[[1]]
+.MARKER_ALL_RX <- c(.MARKER_POS_RX, neg_msi = "neg_msi", MARKER_NEG_RX)
+.tags <- function(x, rx) .tags_each(tolower(paste(x[!is.na(x)], collapse = " ")), rx)[[1]]
+# The names of the patterns found in each text. Each pattern is looked up in all texts at once, which takes
+# a small part of the time of one text after another.
+.tags_each <- function(x, rx) {
+  hit <- vapply(rx, function(r) grepl(r, x, perl = TRUE), logical(length(x)))
+  if (length(x) == 1) hit <- matrix(hit, nrow = 1)
+  lapply(seq_along(x), function(i) names(rx)[hit[i, ]])
 }
-.tags <- function(x, rx) { x <- tolower(paste(x[!is.na(x)], collapse = " "))
-  names(rx)[vapply(rx, function(r) grepl(r, x, perl = TRUE), TRUE)] }
 .jac <- function(a, b) { u <- union(a, b); if (!length(u)) NA_real_ else length(intersect(a, b)) / length(u) }
 
 # Plan side, from the confirmed profile (draft 2 or 3 fields).
@@ -160,20 +169,23 @@ rank_cand_text <- function(cand, texts = NULL) {
 
 # Scores in [0, 1] per candidate; NA where neither side gives the attribute.
 # A candidate's own tags and tokens depend only on its text, so they are computed once per text
-# and kept for the session: the plan screen re-ranks the whole condition group after every edit
-# of the profile, and the tagging is most of the time (about 6 s for 1,300 trials the first time).
+# and kept for the session: the match page re-ranks the whole condition group after every edit
+# of the profile.
 .RANK_TAGS <- new.env(parent = emptyenv())
-.cand_rank_tags <- function(cond, txt) lapply(seq_along(txt), function(i) {
-  k <- paste0(cond[i], "\r", txt[i])
-  if (nchar(k, type = "bytes") > 9000) k <- rlang::hash(k)   # R names stop at 10,000 bytes (full-record texts)
-  v <- .RANK_TAGS[[k]]
-  if (!is.null(v)) return(v)
-  low <- tolower(txt[i])
-  v <- list(fam = .tags(low, FAMILY_RX), line = .tags(low, LINE_RX), bio = .marker_tags(c(cond[i], low)),
-            ct = rank_tokens(c(cond[i], txt[i])), cc = rank_tokens(cond[i]))
-  assign(k, v, envir = .RANK_TAGS)
-  v
-})
+.cand_rank_tags <- function(cond, txt) {
+  k <- paste0(cond, "\r", txt)
+  long <- nchar(k, type = "bytes") > 9000   # R names stop at 10,000 bytes (full-record texts)
+  k[long] <- vapply(k[long], rlang::hash, "")
+  new <- which(!duplicated(k) & !vapply(k, exists, TRUE, envir = .RANK_TAGS, inherits = FALSE))
+  if (length(new)) {
+    low <- tolower(txt[new]); cl <- tolower(cond[new])
+    fam <- .tags_each(low, FAMILY_RX); line <- .tags_each(low, LINE_RX)
+    bio <- .tags_each(.marker_words(ifelse(is.na(cl), low, paste(cl, low))), .MARKER_ALL_RX)
+    for (j in seq_along(new)) { i <- new[j]
+      assign(k[i], list(fam = fam[[j]], line = line[[j]], bio = bio[[j]], ct = rank_tokens(c(cond[i], txt[i])), cc = rank_tokens(cond[i])), envir = .RANK_TAGS) }
+  }
+  unname(mget(k, envir = .RANK_TAGS))
+}
 
 key_attribute_scores <- function(plan_terms, cand, idf, texts = NULL, D = NULL) {
   txt <- rank_cand_text(cand, texts)

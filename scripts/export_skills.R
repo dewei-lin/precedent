@@ -2,7 +2,8 @@
 #   SKILL.md          what the agent does, its input and output, the checks code runs on
 #                     its answer, and its instructions verbatim
 #   schema.json       the structured-output schema sent with every request
-#   example-input.md  the user message of one request, built from the example plan
+#   example-input.md  the user message of one request, built from the example plan (for the sponsor picker,
+#                     from a real sponsor's name, looked up on ClinicalTrials.gov)
 # Every piece is taken from the request the app builds (R/skills.R names the sources), so
 # the files match the code; tests/testthat/test-skills.R fails when they drift. No model
 # is called: the advisor's request is captured before it would be sent.
@@ -15,13 +16,11 @@ ag <- PRECEDENT$agents; tested_ag <- PRECEDENT$tested_agents   # the app's defau
 # ---- example requests ----------------------------------------------------------------
 ex <- readRDS(file.path("examples", "example_dossier.rds")); st <- ex$state; syn <- st$synopsis
 prof <- st$profile; stopifnot(all(profile_v3_quotes(prof, syn)$ok))
-reg <- load_registry(PRECEDENT$db_file_onc)
 nct1 <- names(st$texts)[1]
 why_l <- "Slow accrual; enrollment was closed after 14 of 28 planned participants."
-w <- reg$trials$why_stopped[reg$trials$at_risk %in% TRUE & reg$trials$stopped_in_window %in% TRUE]
-w <- sort(unique(w[!is.na(w) & nchar(w) >= 60 & nchar(w) <= 200]))
-f <- rule_flags(w)
-why_a <- c(w[grepl("(^|;)13($|;)", f)], w[nzchar(f)])[1]   # a reason the wording check flags (rule 13, competition, if any)
+why_a <- "Another trial in the department directly competes for the the same patient population"   # stated by NCT02225496
+stopifnot(grepl("(^|;)13($|;)", rule_flags(why_a)))   # the wording check flags it (rule 13, competition), so the second reader sees it
+sponsor_q <- "Sanofi"   # the example plan's sponsor is fictional and has no trial in the registry
 
 capture_body <- function(fun) {   # runs `fun` with claude_run replaced, and returns the first request it would send
   orig <- claude_run; on.exit(assign("claude_run", orig, envir = globalenv()))
@@ -41,8 +40,7 @@ bodies <- list(
   `precedent-adjudicator` = labeller_items_v2(why_a, ag$adjudicator$model, ag$adjudicator$effort, DRAFTS$adjudicator$system,
                                               notes = rule_note(rule_flags(why_a)))[[1]]$body,
   `precedent-advisor` = capture_body(function() run_dossier_advisor(st)),
-  `precedent-sponsor-picker` = local({ nm <- prof$sponsor_name$value
-    sponsor_picker_body(nm, sponsor_shortlist(nm, sponsor_directory(reg)), ag$sponsor$model, ag$sponsor$effort) }))
+  `precedent-sponsor-picker` = sponsor_picker_body(sponsor_q, sponsor_shortlist(sponsor_q, search_sponsor_names(sponsor_q)), ag$sponsor$model, ag$sponsor$effort))
 for (n in names(SKILLS)) stopifnot(identical(bodies[[n]]$system[[1]]$text, SKILLS[[n]]$system()))
 
 # ---- what each skill says about itself ------------------------------------------------
@@ -208,12 +206,16 @@ TEXT <- list(
   description = paste("Matches the sponsor named in a clinical trial plan to lead-sponsor names in a trial registry, given a",
     "numbered shortlist, and keeps the same organisation apart from connected ones such as a parent company. Use to link",
     "a plan's sponsor to its registry track record in the Precedent workflow."),
-  role = paste("Code builds a shortlist of registry sponsor names by string similarity (`sponsor_shortlist`, R/sponsor.R).",
+  role = paste("Code searches ClinicalTrials.gov for the lead sponsors that share a word with the stated name",
+    "(`search_sponsor_names`, R/search.R) and shortlists those that look most alike (`sponsor_shortlist`, R/sponsor.R).",
     "The picker says which names denote the same organisation and which a connected one. When the stated name is an",
-    "abbreviation that matches no listed name, the picker gives the expanded name, and code asks once more with a new",
-    "shortlist. Code then counts the sponsor's earlier trials and failures (`sponsor_record`, R/sponsor.R)."),
+    "abbreviation that matches no listed name, the picker gives the expanded name, and code searches and asks once more.",
+    "Code then counts the sponsor's earlier trials and failures (`sponsor_record`, R/sponsor.R)."),
   input = paste("`Sponsor as written in the plan:` followed by the name, then `Registry names:` and a numbered list with",
-    "each name's registry class and its number of phase II cancer trials."),
+    "each name's registry class and its number of phase II cancer trials, or a line saying that no registry name shares a",
+    "word with the stated one."),
+  example = "for a real sponsor, because the sponsor of the example plan is fictional",
+  source_note = sprintf("Built by scripts/export_skills.R. The names and counts come from a search of ClinicalTrials.gov on %s.", format(Sys.Date(), "%d %B %Y")),
   output = "The numbers of the matching names and of the related names, an expanded name or an empty string, and a one-sentence reason (`schema.json`).",
   checks = "Numbers outside the list are dropped (`pick_sponsor`, R/sponsor.R).",
   tested = "The instructions were tried with Claude Haiku 5.5, effort low, in ten calls, and with Claude Opus 5.5 on the example plan only.")
@@ -241,7 +243,7 @@ skill_md <- function(n) {
           sprintf("The app builds the request in `claude_body()` (R/claude.R) and sends it to %s unless the user chooses another model.", model_name(b$model)),
           t$tested %||% sprintf("The instructions were tested with %s.", words(model_name(a$model), a$effort)),
           "Inside an agent, the file can be loaded as a skill instead: the agent then follows the instructions and returns the JSON object the schema describes."),
-    "", "## Input", "", t$input, "", "`example-input.md` shows a request built from the example plan.", "",
+    "", "## Input", "", t$input, "", sprintf("`example-input.md` shows a request %s.", t$example %||% "built from the example plan"), "",
     "## Output", "", t$output, "",
     "## Checks code runs on the answer", "", paste("-", t$checks), "",
     if (!is.null(t$changes)) c(sprintf("## What draft %s changed", s$version), "", paste("-", t$changes), ""),
@@ -256,7 +258,7 @@ example_md <- function(n) {
   one <- function(title, ub) c(paste0("## ", title), "", unlist(lapply(seq_along(ub), function(i)
     c(sprintf("Block %d of the user message:", i), "", fence(ub[i]), ""))))
   c(sprintf("# Example request: %s", TEXT[[n]]$title), "",
-    paste("Built by scripts/export_skills.R from the example plan (examples/example_synopsis_onc.txt) and the example",
+    TEXT[[n]]$source_note %||% paste("Built by scripts/export_skills.R from the example plan (examples/example_synopsis_onc.txt) and the example",
           "dossier (examples/example_dossier.rds). The plan and its sponsor are fictional; candidate records and stop",
           "reasons come from ClinicalTrials.gov."), "",
     one(if (n == "precedent-adjudicator") "Request on a reason the wording check flagged" else "Request", ub))

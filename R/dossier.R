@@ -1,6 +1,6 @@
 # The precedent dossier for a planned phase II cancer trial (2026-12-19).
-#   plan text -> profiler and verifier -> questions for the user -> candidates (key-attribute
-#   ranking, R/ranking.R) -> matcher on target view 3 (drafts in use: DRAFTS, R/agents_onc_v4.R)
+#   plan text -> profiler and verifier -> questions for the user -> trials of the condition group from
+#   ClinicalTrials.gov (R/search.R) -> candidates (key-attribute ranking, R/ranking.R) -> matcher on target view 3 (drafts in use: DRAFTS, R/agents_onc_v4.R)
 #   -> stop labels (labeller 2.4 workflow) -> dossier with the evidence tier, the pooled forecast in the background
 #   -> questions for the user -> advisor draft 3.3 (what-if).
 # Models read and explain; code computes every number and checks every quote.
@@ -193,6 +193,7 @@ registry_as_of <- function(reg, as_of) {
 }
 
 # ---- 2. the dossier ------------------------------------------------------------------
+# `reg`: the trials of the condition group (search_group, R/search.R).
 # `n_reads`: matcher reads per candidate; a second read finds disagreements to ask about.
 # `exclude`: NCT numbers never offered as candidates (the registered trial a plan came from).
 # `start_years`: the precedent era, c(from, to) in calendar years (R/era.R); NA `to` is the latest
@@ -206,6 +207,7 @@ run_dossier <- function(reg, profile, group_id, synopsis = "", n_candidates = 20
   progress("Matching the sponsor to the registry", 0.02, "")
   sp <- agents$sponsor
   if (is.null(sponsor_pick)) sponsor_pick <- pick_sponsor(.val(profile, "sponsor_name"), reg, sp$model, sp$effort)
+  if (!is.null(reg$sponsors)) reg <- with_sponsors(reg, c(sponsor_pick$matches, .val(profile, "sponsor_name")))
   progress("Ranking the condition group", 0.05, "")
   plan <- plan_from_profile(profile, reg, group_id, sponsor_pick$matches)
   plan$sponsor_pick <- sponsor_pick[c("name", "matches", "related", "reason")]
@@ -215,14 +217,15 @@ run_dossier <- function(reg, profile, group_id, synopsis = "", n_candidates = 20
   if (!nrow(rc$cand)) stop(sprintf("No trial of this condition group that started %s has a closed four-year window and a known outcome.",
                                    if (is.null(start_years)) "in any year" else paste("from", start_years_label(start_years))))
 
-  progress("Fetching the candidate records", 0.1, sprintf("%d records", nrow(rc$cand)))
-  texts <- fetch_candidate_texts(rc$cand$nct)
+  progress("Fetching the candidate records", 0.08, sprintf("%d records", nrow(rc$cand)))
+  rc <- complete_candidates(rc, plan, reg)
+  texts <- fetch_candidate_texts(rc$cand$nct, keep = is.null(reg$sponsors))
 
   m <- agents$matcher
   target_text <- target_text_v3(profile)
   tcats <- profile_elig_categories(profile)
-  ci <- match(names(texts), reg$trials$nct)
-  cand_age <- setNames(age_restricted(reg$trials$min_age[ci], reg$trials$max_age[ci]), names(texts))
+  ci <- match(names(texts), rc$cand$nct)
+  cand_age <- setNames(age_restricted(rc$cand$min_age[ci], rc$cand$max_age[ci]), names(texts))
   chunks <- split(names(texts), ceiling(seq_along(texts) / PRECEDENT$max_parallel))
   readings <- NULL
   for (k in seq_along(chunks)) {
@@ -251,21 +254,23 @@ run_dossier <- function(reg, profile, group_id, synopsis = "", n_candidates = 20
   }
 
   progress("Pooling", 0.95, "")
-  base <- base_rates(reg, group_id, plan$area, start_years)
-  cand <- reg$trials[match(rc$cand$nct, reg$trials$nct), ]
-  cand$compet <- rc$cand$compet
+  base <- base_rates(reg, group_id, start_years)
+  cand <- rc$cand   # with the labels and outcomes after the labeller
+  lab <- c("category", "subreason", "label_source", "stop_date", "stopped_in_window", "y_recruit", "y_missing", "y")
+  cand[lab] <- reg$trials[match(cand$nct, reg$trials$nct), lab]
   state <- list(
     meta = list(product = "Precedent", version = PRECEDENT$version, scope = "phase II oncology dossier",
                 agents = agents, prompts = c(vapply(drafts[c("profiler", "verifier", "matcher")], `[[`, "", "version"), target_view = "3", labeller = "2.4",
                                              adjudicator = drafts$adjudicator$version, advisor = "3.3"),
                 llm_mode = PRECEDENT$llm_mode, as_of = as.character(reg$as_of), registry_timestamp = reg$meta[["data_timestamp"]],
                 created = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), n_reads = n_reads, n_candidates = n_candidates,
-                start_years = start_years,
+                start_years = start_years, search = reg$search,
                 ranking = rc$method, rank_weights = as.list(RANK_WEIGHTS), theta = as.list(THETA),
                 dropped_attributes = PRECEDENT$drop_attrs, window_years = PRECEDENT$window_years,
                 interval = PRECEDENT$interval, tier_level = PRECEDENT$tier_level, tier_widths = as.list(PRECEDENT$tier_widths)),
     synopsis = synopsis, profile = profile, plan = plan, counts = rc$counts, base = base,
     cand = cand, code_D = rc$D, rank_scores = rc$rank_scores, readings = readings, texts = texts, labels = labels,
+    group_trials = group_ncts(reg, group_id),   # the trials searched that day, for a later check of the ranking
     overrides = list(excluded = character(0), levels = NULL, log = NULL), answered = character(0), consult_log = NULL,
     seconds = NA_real_)
   state <- refresh_dossier(state)

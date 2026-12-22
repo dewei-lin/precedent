@@ -12,7 +12,7 @@ metadata:
 
 # Precedent sponsor picker (draft 1)
 
-Code builds a shortlist of registry sponsor names by string similarity (`sponsor_shortlist`, R/sponsor.R). The picker says which names denote the same organisation and which a connected one. When the stated name is an abbreviation that matches no listed name, the picker gives the expanded name, and code asks once more with a new shortlist. Code then counts the sponsor's earlier trials and failures (`sponsor_record`, R/sponsor.R).
+Code searches ClinicalTrials.gov for the lead sponsors that share a word with the stated name (`search_sponsor_names`, R/search.R) and shortlists those that look most alike (`sponsor_shortlist`, R/sponsor.R). The picker says which names denote the same organisation and which a connected one. When the stated name is an abbreviation that matches no listed name, the picker gives the expanded name, and code searches and asks once more. Code then counts the sponsor's earlier trials and failures (`sponsor_record`, R/sponsor.R).
 
 ## How to call it
 
@@ -20,9 +20,9 @@ Send the instructions below as the system prompt and the input as the user messa
 
 ## Input
 
-`Sponsor as written in the plan:` followed by the name, then `Registry names:` and a numbered list with each name's registry class and its number of phase II cancer trials.
+`Sponsor as written in the plan:` followed by the name, then `Registry names:` and a numbered list with each name's registry class and its number of phase II cancer trials, or a line saying that no registry name shares a word with the stated one.
 
-`example-input.md` shows a request built from the example plan.
+`example-input.md` shows a request for a real sponsor, because the sponsor of the example plan is fictional.
 
 ## Output
 

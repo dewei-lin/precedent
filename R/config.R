@@ -52,7 +52,7 @@ PRECEDENT <- list(
   n_candidates = 100,
   n_reads = 5,
   # Prior strength m of the reference-class estimator. NA uses the
-  # empirical-Bayes estimate from design cells (the proposal's default).
+  # empirical-Bayes estimate from design cells (BACKGROUND, R/pooling.R).
   m_fixed = suppressWarnings(as.numeric(Sys.getenv("PRECEDENT_M", NA))),
 
   # Attributes left out of the weights in the draft. Planned enrollment is
@@ -60,11 +60,7 @@ PRECEDENT <- list(
   # trials, which would let the outcome leak into the similarity score.
   drop_attrs = c("N"),
 
-  data_dir = "data",
-  cache_dir = "cache",
-  db_file = file.path("data", "registry.duckdb"),
-  # Phase II cancer registry (scripts/build_registry_onc.R)
-  db_file_onc = file.path("data", "registry_onc2.duckdb")
+  cache_dir = "cache"
 )
 
 # Attribute weights: a full mismatch multiplies a candidate's weight by exp(-theta).

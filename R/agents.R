@@ -582,7 +582,7 @@ labeller_items <- function(why) {
     read = 1L, mock = local({ ww <- w; function() mock_label(ww) })))
 }
 
-# Labels stopped trials and stores the labels so every later forecast reuses them.
+# Labels stopped trials (first draft). `save` keeps the labels in a registry stored as a file (scripts/registry_file.R, not in the repository).
 run_labeller <- function(ncts, why, save = TRUE) {
   if (!length(ncts)) return(NULL)
   res <- claude_run("labeller", labeller_items(why))

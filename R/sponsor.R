@@ -1,7 +1,8 @@
 # Sponsor picker (user decision, 2026-12-19): the sponsor named in a synopsis ("MD Anderson",
 # "MSKCC", "Genentech") is matched to the lead-sponsor names of the registry, so the dossier
-# can show the sponsor's track record and the weights can use its trial count. Code shortlists
-# registry names that look alike (character trigrams, shared words, initials); the model picks
+# can show the sponsor's track record and the weights can use its trial count. The online search
+# (search_sponsor_names, R/search.R) finds names that share a word with it; code shortlists those that
+# look alike (character trigrams, shared words, initials); the model picks
 # the names that denote the same organisation and, separately, related ones (a parent company,
 # a subsidiary, a joint centre). Related names are shown, never counted. The user can change
 # the pick in the app.
@@ -15,6 +16,8 @@
 # One row per normalised lead-sponsor name: the commonest spelling, class, type and count.
 sponsor_directory <- function(reg) {
   tr <- reg$trials[!is.na(reg$trials$sponsor_norm) & nzchar(reg$trials$sponsor_norm), ]
+  if (!nrow(tr)) return(data.frame(sponsor_norm = character(), sponsor = character(), sponsor_class = character(), n_trials = integer(),
+                                   sponsor_type = character(), initials = character(), stringsAsFactors = FALSE))
   sp <- split(seq_len(nrow(tr)), tr$sponsor_norm)
   top <- function(v) names(sort(table(v), decreasing = TRUE))[1]
   d <- data.frame(sponsor_norm = names(sp),
@@ -55,20 +58,22 @@ sponsor_picker_schema <- function() js_obj(list(
   expanded_name = js_str(), reason = js_str()))
 
 sponsor_picker_body <- function(name, sl, model = "claude-haiku-5-5", effort = "low") {
-  lst <- sprintf("%d. %s | %s | %d trials", seq_len(nrow(sl)), sl$sponsor, sl$sponsor_class, sl$n_trials)
+  lst <- if (nrow(sl)) sprintf("%d. %s | %s | %d trials", seq_len(nrow(sl)), sl$sponsor, sl$sponsor_class, sl$n_trials) else "(no registry name shares a word with it)"
   claude_body(SPONSOR_PICKER_SYSTEM,
               list(list(text = paste0("Sponsor as written in the plan: ", name, "\n\nRegistry names:\n", paste(lst, collapse = "\n")))),
               sponsor_picker_schema(), max_tokens = output_limit(600, model), model = model, effort = effort)
 }
 
 # Returns the matched and related registry names with the model's reason. One call, or two
-# when the model expands an abbreviation that the first shortlist missed.
+# when the model expands an abbreviation that the first shortlist missed. `dir`: a table of names, or a
+# function that finds the names near a stated one; by default the online search, or the names of a
+# registry held in full.
 pick_sponsor <- function(name, reg, model = "claude-haiku-5-5", effort = "low", dir = NULL) {
   empty <- list(name = name, matches = character(0), related = character(0), reason = "", shortlist = NULL)
   if (is.null(name) || is.na(name) || !nzchar(trimws(name))) return(empty)
-  dir <- dir %||% sponsor_directory(reg)
+  dir <- dir %||% if (is.null(reg) || !is.null(reg$sponsors)) search_sponsor_names else sponsor_directory(reg)
   ask <- function(nm) {
-    sl <- sponsor_shortlist(nm, dir)
+    sl <- sponsor_shortlist(nm, if (is.function(dir)) dir(nm) else dir)
     mock <- function() { i <- which(sl$sponsor_norm == norm_sponsor(nm) | sl$score >= 0.8)
       list(matches = as.list(head(i, 1)), related = list(), expanded_name = "", reason = "Mock pick by string similarity.") }
     r <- claude_run("sponsor_picker", list(list(body = sponsor_picker_body(nm, sl, model, effort), read = 1L, mock = mock)))[[1]]
@@ -77,9 +82,10 @@ pick_sponsor <- function(name, reg, model = "claude-haiku-5-5", effort = "low", 
   a <- ask(name)
   if (!isTRUE(a$r$ok)) return(modifyList(empty, list(reason = paste("picker failed:", a$r$error %||% ""))))
   p <- a$r$parsed
-  if (!length(p$matches) && nzchar(p$expanded_name %||% "") && norm_sponsor(p$expanded_name) != norm_sponsor(name)) {
-    b <- ask(p$expanded_name)
-    if (isTRUE(b$r$ok)) { a <- b; p <- b$r$parsed; p$reason <- paste0("Read as \"", a$r$parsed$expanded_name %||% "", "\". ", p$reason) }
+  full <- p$expanded_name %||% ""
+  if (!length(p$matches) && nzchar(full) && norm_sponsor(full) != norm_sponsor(name)) {
+    b <- ask(full)
+    if (isTRUE(b$r$ok)) { a <- b; p <- b$r$parsed; p$reason <- paste0("Read as \"", full, "\". ", p$reason) }
   }
   idx <- function(v) { v <- as.integer(unlist(v)); v[!is.na(v) & v >= 1 & v <= nrow(a$sl)] }
   list(name = name, matches = a$sl$sponsor[idx(p$matches)], related = setdiff(a$sl$sponsor[idx(p$related)], a$sl$sponsor[idx(p$matches)]),
@@ -89,7 +95,7 @@ pick_sponsor <- function(name, reg, model = "claude-haiku-5-5", effort = "low", 
 # Track record of a set of registry names as of a date: trials registered before the date,
 # and earlier trials whose window had closed with a known outcome, and their failures.
 sponsor_record <- function(names, as_of, reg, h = PRECEDENT$window_years) {
-  tr <- reg$trials
+  tr <- sponsor_ref(reg)
   if (!length(names)) return(list(prior_n = NA_real_, closed = NA_real_, failed = NA_real_))
   i <- tr$sponsor %in% names
   wend <- add_years(tr$start_date, h)

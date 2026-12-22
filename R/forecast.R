@@ -28,12 +28,12 @@ plan_from_profile <- function(profile, reg, group_id, sponsor_names = NULL) {
   sponsor <- .val(profile, "sponsor_name")
   masking <- .val(profile, "masking")
   group_all <- reg$trials[reg$trials$nct %in% group_ncts(reg, group_id), ]
-  area_tab <- sort(table(group_all$area), decreasing = TRUE)
-  ref <- reg$trials
+  area_tab <- if (is.null(group_all$area)) character(0) else names(sort(table(group_all$area), decreasing = TRUE))   # a registry held in full only
+  ref <- sponsor_ref(reg)
   list(
     group_id = group_id,
     group_term = reg$mesh$term[match(group_id, reg$mesh$mesh_id)],
-    area = if (length(area_tab)) names(area_tab)[1] else "Other or unmapped",
+    area = if (length(area_tab)) area_tab[1] else "Neoplasms",
     comparator = .val(profile, "comparator"),
     masked = if (is.na(masking)) NA else masking != "NONE",
     phase = if (is.na(phase)) NA else gsub("_", "|", phase),
@@ -80,9 +80,11 @@ text_overlap <- function(profile, titles, conditions) {
   vapply(ck, function(x) sum(idf[pk %in% x]) / sum(idf), numeric(1))
 }
 
-# Word rarity for the ranking, computed once per registry snapshot.
+# Word rarity for the ranking: search_group() stores it with the trials it finds; for a registry held in
+# full it is computed once.
 .rank_memo <- new.env()
 registry_idf <- function(reg) {
+  if (!is.null(reg$idf)) return(reg$idf)
   key <- paste(reg$meta[["data_timestamp"]], nrow(reg$trials))
   if (!identical(.rank_memo$key, key)) { .rank_memo$idf <- rank_idf(reg$trials); .rank_memo$key <- key }
   .rank_memo$idf
@@ -125,8 +127,16 @@ retrieve_candidates <- function(reg, plan, n = PRECEDENT$n_candidates, profile =
        counts = c(counts, at_risk = nrow(cand), read = length(top)), method = method)
 }
 
-# Candidate records as plain text, cached on disk by NCT number.
-fetch_candidate_texts <- function(ncts) {
+# Candidate records as plain text, by NCT number.
+# `keep = FALSE`, as in the app: the texts as the records stand now. The test scripts keep the texts in
+# cache/ctgov, so that a repeated test reads the same words.
+fetch_candidate_texts <- function(ncts, keep = TRUE) {
+  if (!keep) {
+    st <- ctgov_fetch_ids(ncts)
+    out <- lapply(st, function(s) gsub("\r\n?", "\n", enc2utf8(format_trial_text(s))))
+    names(out) <- vapply(st, function(s) s$protocolSection$identificationModule$nctId, "")
+    return(out[intersect(ncts, names(out))])
+  }
   dir <- file.path(PRECEDENT$cache_dir, "ctgov")
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   f <- file.path(dir, paste0(ncts, ".txt"))
@@ -151,7 +161,8 @@ refresh_labels <- function(reg, new_rows) {
   apply_labels(reg, rbind(reg$llm, new_rows[, names(reg$llm)]))
 }
 
-# Full forecast. `progress(stage, value, detail)` reports progress to the app.
+# Full forecast of the first draft, on a registry held in full; the app builds a dossier (run_dossier,
+# R/dossier.R). `progress(stage, value, detail)` reports progress.
 run_forecast <- function(reg, profile, group_id, n_candidates = PRECEDENT$n_candidates,
                          n_reads = PRECEDENT$n_reads, progress = function(...) NULL, sponsor_pick = NULL) {
   t0 <- Sys.time()
@@ -177,7 +188,7 @@ run_forecast <- function(reg, profile, group_id, n_candidates = PRECEDENT$n_cand
   reg <- refresh_labels(reg, new_labels)
 
   progress("Pooling", 0.95, "")
-  base <- base_rates(reg, group_id, plan$area)
+  base <- registry_base_rates(reg, group_id, plan$area)
   cand <- reg$trials[match(rc$cand$nct, reg$trials$nct), ]
   cand$compet <- rc$cand$compet
   state <- list(

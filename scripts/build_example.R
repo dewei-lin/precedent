@@ -1,7 +1,8 @@
 # Builds the example dossier that the app opens and the README shows, by using the app as a person
 # would: the example plan is read, the three profile sections are confirmed as read, the condition
 # group and the era stay as proposed, the matcher reads 20 trials once, and the advisor is asked
-# when a contrast is green. Nothing is typed in or overridden, and the questions stay open.
+# when a contrast is green. Nothing is typed in or overridden, and the questions stay open. The trials
+# come from ClinicalTrials.gov as it stands on the day, so a later run can read other trials.
 # Live calls on the default models (R/config.R), about $1.30.
 # Writes examples/example_dossier.rds and examples/example_dossier_report.html. Run
 # scripts/export_skills.R afterwards: the sample requests in skills/ are built from the example.
@@ -11,7 +12,6 @@ source("scripts/load.R")
 if (PRECEDENT$llm_mode != "live" || identical(Sys.getenv("PRECEDENT_CHEAP"), "1")) stop("the example is built with live calls on the default models")
 plan_file <- file.path("examples", "example_synopsis_onc.txt")
 plan <- paste(readLines(plan_file, warn = FALSE, encoding = "UTF-8"), collapse = " ")
-vocab <- mesh_vocabulary(load_registry(PRECEDENT$db_file_onc))
 u0 <- if (file.exists("cache/usage_log.csv")) nrow(read.csv("cache/usage_log.csv")) else 0
 example <- NULL
 testServer(shinyAppDir("."), {
@@ -25,8 +25,8 @@ testServer(shinyAppDir("."), {
   tick <- function(s) setNames(list(q$id[section_of(q$field) == s]), paste0("pq_", s))
   for (s in sections) do.call(session$setInputs, c(tick(s), setNames(list(1), paste0("pf_ok_", s))))
   if (rv$pstep != "done") stop("the profile was not confirmed")
-  group <- match_mesh(rv$pr$profile$mesh_term, vocab, 1)
-  do.call(session$setInputs, c(list(mesh = group$mesh_id[1], era = c(PRECEDENT$start_year_from, NA), n_cand = 20, n_reads = 1), tick("match")))
+  if (!NROW(rv$groups)) stop(rv$groups_error %||% "no condition group was found for the plan")
+  do.call(session$setInputs, c(list(mesh = rv$groups$mesh_id[1], era = c(PRECEDENT$start_year_from, NA), n_cand = 20, n_reads = 1), tick("match")))
   session$setInputs(run = 1)
   if (is.null(rv$state) || (rv$state$failed_calls %||% 0) > 0) stop("the dossier was not built, or a matcher call failed: run again, the finished readings are kept")
   if (NROW(advisable_contrasts(dossier_contrasts(rv$state)))) session$setInputs(adv_run = 1)

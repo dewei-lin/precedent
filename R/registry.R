@@ -1,27 +1,5 @@
-# Local registry table: every interventional trial with phase III in its
-# phases (phase III and phase II/III), downloaded once from the registry API.
-
-AREA_TERMS <- c(
-  "Neoplasms", "Mental Disorders", "Cardiovascular Diseases", "Nervous System Diseases",
-  "Infections", "Respiratory Tract Diseases", "Digestive System Diseases",
-  "Endocrine System Diseases", "Nutritional and Metabolic Diseases", "Immune System Diseases",
-  "Musculoskeletal Diseases", "Skin and Connective Tissue Diseases", "Urogenital Diseases",
-  "Female Urogenital Diseases and Pregnancy Complications", "Male Urogenital Diseases",
-  "Hemic and Lymphatic Diseases", "Eye Diseases", "Otorhinolaryngologic Diseases",
-  "Stomatognathic Diseases", "Congenital, Hereditary, and Neonatal Diseases and Abnormalities",
-  "Wounds and Injuries", "Chemically-Induced Disorders", "Disorders of Environmental Origin",
-  "Occupational Diseases", "Pathological Conditions, Signs and Symptoms"
-)
-
-assign_area <- function(nct, mesh) {
-  m <- mesh[mesh$term %in% AREA_TERMS, c("nct", "term")]
-  m$rank <- match(m$term, AREA_TERMS)
-  m <- m[order(m$nct, m$rank), ]
-  first <- m[!duplicated(m$nct), ]
-  out <- first$term[match(nct, first$nct)]
-  out[is.na(out)] <- "Other or unmapped"
-  out
-}
+# Registry records as the rest of the code reads them: sponsor groups and counts, dates, the cancer scope,
+# stop labels and outcomes, and condition groups. R/search.R fetches the records.
 
 norm_sponsor <- function(x) tolower(norm_ws(gsub("[[:punct:]]", " ", x)))
 
@@ -40,7 +18,8 @@ COOP_GROUP_RX <- paste0(
   "lymphoma study association|\\blysa\\b|fondazione italiana linfomi|\\bctg\\b")
 NIH_NAME_RX <- "^national cancer institute( \\(nci\\))?$|^nci$|national institutes of health|^nih$"
 sponsor_type <- function(class, name) {
-  class <- toupper(class %||% NA_character_); name <- name %||% NA_character_
+  if (is.null(class)) class <- NA_character_; if (is.null(name)) name <- NA_character_   # empty vectors stay empty
+  class <- toupper(class)
   nm <- tolower(norm_ws(ifelse(is.na(name), "", name)))
   coop <- (grepl(COOP_GROUP_RX, nm, perl = TRUE) & !grepl("hospital|universit", nm)) | grepl(NIH_NAME_RX, nm, perl = TRUE)
   out <- ifelse(class %in% "INDUSTRY", "industry",
@@ -62,16 +41,21 @@ sponsor_count_before <- function(sponsor_norm, d, ref_sponsor_norm, ref_first_po
   }, numeric(1))
 }
 
-# The sponsor's own record as of date d, for the dossier: among the sponsor's earlier trials
-# in this registry whose window had closed by d with a known outcome and a usable reason,
-# how many there were and how many failed to recruit. Outcomes come from today's records
-# and labels, so a status posted after d counts. Shown to the statistician; not a model input.
+# The trials that sponsor counts are made from: those the online search fetched for the sponsors looked up,
+# or all trials of a registry held in full.
+sponsor_ref <- function(reg) if (is.null(reg$sponsors)) reg$trials else reg$sponsors
+
+# The sponsor's own record as of date d, for the dossier: among the sponsor's earlier phase II
+# cancer trials whose window had closed by d with a known outcome and a usable reason,
+# how many there were and how many failed to recruit; missing for a sponsor with no trial in `ref`.
+# Outcomes come from today's records and labels, so a status posted after d counts. Shown to the
+# statistician; not a model input.
 sponsor_track <- function(sponsor_norm, d, ref, h = PRECEDENT$window_years) {
   wend <- add_years(ref$start_date, h)
   ok <- ref$at_risk & !ref$y_missing & !is.na(wend)
-  by_sp <- split(which(ok), ref$sponsor_norm[ok])
+  by_sp <- split(which(ok), ref$sponsor_norm[ok]); known <- sponsor_norm %in% ref$sponsor_norm
   res <- vapply(seq_along(sponsor_norm), function(i) {
-    if (is.na(sponsor_norm[i]) || is.na(d[i])) return(c(NA_real_, NA_real_))
+    if (is.na(sponsor_norm[i]) || is.na(d[i]) || !known[i]) return(c(NA_real_, NA_real_))
     j <- by_sp[[sponsor_norm[i]]]
     if (is.null(j)) return(c(0, 0))
     cl <- j[wend[j] <= d[i]]
@@ -99,50 +83,8 @@ prepare_trials <- function(tr) {
   tr
 }
 
-# `query` sets the registry API search; `keep` filters the parsed rows (for
-# instance phase II only); `post` adds columns before saving.
-build_registry <- function(db_file = PRECEDENT$db_file, max_pages = Inf, verbose = TRUE,
-                           query = list(`filter.advanced` = "AREA[Phase](PHASE3) AND AREA[StudyType]INTERVENTIONAL"),
-                           keep = NULL, post = NULL) {
-  dir.create(dirname(db_file), showWarnings = FALSE, recursive = TRUE)
-  ts <- ctgov_data_timestamp()
-  studies <- ctgov_fetch_all(query, CTGOV_STRUCT_FIELDS, max_pages = max_pages,
-                             on_page = function(p, n, tot) if (verbose) message(sprintf("page %d: %d of %s trials", p, n, tot)))
-  parsed <- lapply(studies, parse_struct_study)
-  tr <- do.call(rbind, lapply(parsed, `[[`, "row"))
-  mesh <- do.call(rbind, lapply(parsed, `[[`, "mesh"))
-  tr <- tr[!duplicated(tr$nct), ]
-  if (!is.null(keep)) { tr <- tr[keep(tr), ]; mesh <- mesh[mesh$nct %in% tr$nct, ] }
-  tr <- prepare_trials(tr)
-  tr$area <- assign_area(tr$nct, mesh)
-  tr$sponsor_prior_n <- sponsor_count_before(
-    tr$sponsor_norm, ifelse(is.na(tr$start_date), tr$first_post_date, tr$start_date),
-    tr$sponsor_norm, tr$first_post_date)
-  kw <- kw_label(tr$why_stopped)
-  tr$kw_category <- kw$category
-  tr$kw_subreason <- kw$subreason
-  if (!is.null(post)) tr <- post(tr)
-
-  con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE), db_file)
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
-  DBI::dbWriteTable(con, "trials", tr, overwrite = TRUE)
-  DBI::dbWriteTable(con, "trial_mesh", mesh, overwrite = TRUE)
-  DBI::dbWriteTable(con, "meta", data.frame(
-    key = c("data_timestamp", "built_at", "n_trials", "query"),
-    value = c(ts, format(Sys.time(), "%Y-%m-%d %H:%M:%S"), nrow(tr),
-              paste(names(query), unlist(query), sep = "=", collapse = "; "))), overwrite = TRUE)
-  if (!DBI::dbExistsTable(con, "llm_labels")) {
-    DBI::dbWriteTable(con, "llm_labels", data.frame(
-      nct = character(0), why_hash = character(0), category = character(0),
-      subreason = character(0), quote = character(0), quote_ok = logical(0),
-      model = character(0), prompt_version = character(0), labelled_at = character(0)))
-  }
-  invisible(list(n = nrow(tr), timestamp = ts))
-}
-
-# Loads the registry into memory, with the best available stop labels.
 # ---- cancer scope (2026-12-19) ---------------------------------------------------
-# The oncology registry was pulled by condition search, and MeSH files cysts,
+# Trials are found by a search on cancer words, and MeSH files cysts,
 # tumour-virus infections, precancerous conditions and benign tumours under
 # Neoplasms, so some trials enrol nobody with cancer (polycystic ovary syndrome,
 # warts, HPV vaccines, actinic keratosis, uterine fibroids). Author's rulings:
@@ -186,25 +128,6 @@ cancer_scope <- function(tr, mesh) {
   mal_specific | onc_benign | (mal_generic & !benign)
 }
 
-# `cancer_only`: drop trials outside the cancer scope (default for the oncology registry).
-load_registry <- function(db_file = PRECEDENT$db_file, cancer_only = identical(db_file, PRECEDENT$db_file_onc)) {
-  if (!file.exists(db_file)) stop("No registry table at ", db_file, ". Run scripts/build_registry_onc.R first.")
-  con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE), db_file, read_only = TRUE)
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
-  tr <- DBI::dbReadTable(con, "trials")
-  mesh <- DBI::dbReadTable(con, "trial_mesh")
-  meta <- DBI::dbReadTable(con, "meta")
-  llm <- if (DBI::dbExistsTable(con, "llm_labels")) DBI::dbReadTable(con, "llm_labels") else NULL
-  meta <- setNames(meta$value, meta$key)
-  if (cancer_only) {
-    keep <- cancer_scope(tr, mesh)
-    meta[["out_of_scope"]] <- as.character(sum(!keep))
-    tr <- tr[keep, ]; mesh <- mesh[mesh$nct %in% tr$nct, ]
-  }
-  reg <- list(trials = tr, mesh = mesh, meta = meta)
-  apply_labels(reg, llm)
-}
-
 # Labeller labels replace keyword labels when the labeller read the same text.
 apply_labels <- function(reg, llm) {
   tr <- reg$trials
@@ -228,21 +151,13 @@ apply_labels <- function(reg, llm) {
   reg$as_of <- as.Date(substr(reg$meta[["data_timestamp"]], 1, 10))
   reg$trials <- derive_outcomes(reg$trials, reg$as_of)
   reg$trials$y <- outcome_y(reg$trials)
-  tk <- sponsor_track(reg$trials$sponsor_norm, reg$trials$start_date, reg$trials)
+  tk <- sponsor_track(reg$trials$sponsor_norm, reg$trials$start_date, sponsor_ref(reg))
   reg$trials$sponsor_prior_closed <- tk$closed
   reg$trials$sponsor_prior_failed <- tk$failed
   reg
 }
 
 why_hash <- function(why) vapply(why, function(w) digest::digest(norm_ws(w %||% ""), algo = "xxhash64"), character(1), USE.NAMES = FALSE)
-
-save_llm_labels <- function(rows, db_file = PRECEDENT$db_file) {
-  if (is.null(rows) || !nrow(rows)) return(invisible(0))
-  con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE), db_file)
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
-  DBI::dbAppendTable(con, "llm_labels", rows)
-  invisible(nrow(rows))
-}
 
 # ---- condition groups and vocabulary --------------------------------------
 
@@ -253,7 +168,7 @@ mesh_vocabulary <- function(reg) {
   tab[order(-tab$n_trials), ]
 }
 
-# Registry descriptors that match a term the profiler proposed: exact match
+# Descriptors of `vocab` that match a term the profiler proposed: exact match
 # first, then approximate matches, most-used first.
 match_mesh <- function(term, vocab, n = 8) {
   if (is.null(term) || !nzchar(term)) return(head(vocab, n))

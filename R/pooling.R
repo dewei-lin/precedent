@@ -113,9 +113,40 @@ eb_strength <- function(f, n, p, lower = 0.5, upper = 5000) {
   list(m = m, support = sup, at_bound = m > 0.95 * upper || m < 1.05 * lower, groups = length(f))
 }
 
-# Base rates for the plan's condition group, therapeutic area and all trials,
-# with the prior strengths of the hierarchy and of the reference class.
-base_rates <- function(reg, group_id, area, start_years = NULL) {
+# Background of the pooled forecast: recruitment failures among all phase II cancer trials of ClinicalTrials.gov
+# by start year (trials with a closed four-year window and a known outcome, keyword labels), the prior
+# strengths, and the shares of the stated reasons. A run searches its own condition group only, so these are
+# constants, counted from all 30,818 trials in scope on 18 December 2026; scripts/background_rates.R counts
+# them again online. The forecast is shown in the report as background and decides nothing on the dossier.
+#   m1  strength with which the condition group's rate is shrunk toward the background rate: beta-binomial fit
+#       over the condition groups, start years 2008 to 2022
+#   m   strength of the reference-class prior: the same fit over design cells within condition groups
+BACKGROUND <- list(as_of = "2026-12-18", year = 1990:2022,
+  n = c(8, 11, 9, 25, 32, 53, 109, 127, 231, 284, 356, 383, 475, 584, 724, 786, 898, 895, 850, 816, 776, 816,
+        746, 710, 681, 768, 732, 884, 874, 800, 811, 886, 697),
+  f = c(0, 0, 0, 0, 1, 0, 12, 3, 8, 6, 11, 9, 10, 11, 30, 47, 53, 75, 88, 81, 63, 82, 76, 78, 58, 83, 68, 89,
+        78, 79, 93, 79, 78),
+  m1 = 436, m = 208,
+  SH = list(eligible_pool = 0.023, competition = 0.032, site_operational = 0.034, no_detail = 0.911))
+
+# Base rate of the plan's condition group, shrunk toward the rate of all phase II cancer trials, both among
+# trials that started in the precedent era. Stops without a usable reason have a missing outcome and are left out.
+base_rates <- function(reg, group_id, start_years = NULL) {
+  b <- BACKGROUND
+  k <- if (is.null(start_years)) rep(TRUE, length(b$year)) else b$year >= start_years[["from"]] & b$year <= start_years[["to"]]
+  if (!any(k)) k <- b$year == max(b$year)   # an era after the counted years
+  n3 <- sum(b$n[k]); f3 <- sum(b$f[k]); p3 <- f3 / n3
+  tr <- reg$trials[reg$trials$at_risk & !is.na(reg$trials$y) & in_start_years(reg$trials$start_date, start_years) &
+                   reg$trials$nct %in% group_ncts(reg, group_id), ]
+  n1 <- nrow(tr); f1 <- sum(tr$y)
+  list(p3 = p3, n3 = n3, f3 = f3, p0 = (f1 + b$m1 * p3) / (n1 + b$m1), n1 = n1, f1 = f1, m1 = b$m1,
+       m = if (is.na(PRECEDENT$m_fixed)) b$m else PRECEDENT$m_fixed,
+       SH = if (f1 < 3) b$SH else subreason_shares(tr[tr$y > 0, ]), group_id = group_id, background_as_of = b$as_of)
+}
+
+# The same from a registry held in full, with the therapeutic area between the group and all trials and every
+# strength estimated from the registry itself: the first draft's forecast (run_forecast, R/forecast.R).
+registry_base_rates <- function(reg, group_id, area, start_years = NULL) {
   # Stops without a usable reason have a missing outcome and are left out. Every level (registry,
   # area, group) uses the precedent era, so the rates the precedents shrink toward are of the same years.
   tr <- reg$trials[reg$trials$at_risk & !is.na(reg$trials$y) & in_start_years(reg$trials$start_date, start_years), ]

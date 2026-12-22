@@ -1,5 +1,7 @@
-# Clicks through the dossier app's server logic in mock mode (no API calls, no cost):
-# plan -> profile questions -> dossier -> questions for the user -> override -> advisor.
+# Clicks through the dossier app's server logic in mock mode (no calls of a model, no cost):
+# plan -> profile questions -> condition group -> dossier -> questions for the user -> override -> advisor.
+# The trials are searched on ClinicalTrials.gov, as in the app. For repeated runs set PRECEDENT_SEARCH_CACHE to a
+# folder: the registry's answers are kept there and used again.
 # Usage (from the project folder): Rscript scripts/app_test.R
 #   --live: live API calls with the default models (Claude Opus 5.5 for every step), 20 candidates, 1 read
 #           (about $1.30); scripted answers go to the test consult log; the state is saved to cache/.
@@ -10,7 +12,6 @@ if (cheap) Sys.setenv(PRECEDENT_LLM = "live", PRECEDENT_CHEAP = "1") else if (li
 library(shiny)
 source("scripts/load.R")
 example_synopsis <- paste(readLines("examples/example_synopsis_onc.txt", warn = FALSE), collapse = " ")
-vocab <- mesh_vocabulary(load_registry(PRECEDENT$db_file_onc))
 u0 <- if (file.exists("cache/usage_log.csv")) nrow(read.csv("cache/usage_log.csv")) else 0
 edited_entries <- function(p) names(p)[vapply(p, function(e) is.list(e) && identical(e$status, "user"), TRUE)]
 app <- shinyAppDir(".")
@@ -61,10 +62,11 @@ testServer(app, {
     pr1 <- rv$pr; session$setInputs(read = 2)
     stopifnot(!identical(rv$pr, pr1), identical(rv$pr$profile, pr1$profile), rv$pstep == "pool", !length(rv$pdone))
   }
-  mm <- match_mesh(rv$pr$profile$mesh_term, vocab)
+  # the condition groups to choose from were looked up when the plan was read, the profiler's term first
+  stopifnot(is.null(rv$groups_error), NROW(rv$groups) >= 1, tolower(rv$groups$term[1]) == tolower(.s(rv$pr$profile$mesh_term)))
   n_items <- length(rv$pr$profile$eligibility$items)
   era0 <- c(if (live) PRECEDENT$start_year_from else 2010, 2022)   # a live dossier is kept, so it has the default era
-  session$setInputs(mesh = mm$mesh_id[1], n_cand = if (cheap) 6 else if (live) 20 else 12, n_reads = if (verbose) 1 else 2, pf_sites = "8",
+  session$setInputs(mesh = rv$groups$mesh_id[1], n_cand = if (cheap) 6 else if (live) 20 else 12, n_reads = if (verbose) 1 else 2, pf_sites = "8",
                     pf_elig = as.character(seq_len(n_items)), era = era0)
   # the profile is confirmed section by section; no ranking and no run before the last one
   ticks <- function(k) setNames(list(q$id[question_section(q$field) == k]), paste0("pq_", k))
@@ -82,7 +84,7 @@ testServer(app, {
   stopifnot(grepl("None (open label)", side, fixed = TRUE), grepl("Phase II", side, fixed = TRUE), grepl("Academic or non-profit", side, fixed = TRUE),
             !grepl("NOT_STATED|PHASE2|>NONE<|>OTHER<|no_intervention", side))
   p1 <- rv$psnap; p1$countries <- list(value = "NOT_STATED", values = list("NOT_STATED"), status = "not_stated")   # no country stated: no region
-  stopifnot(!length(plan_from_profile(p1, get("reg", envir = session$env), input$mesh)$regions))
+  stopifnot(!length(plan_from_profile(p1, group_reg(), input$mesh)$regions))
   # Edit, here from the match page, reopens one section and closes the match page; the others stay confirmed
   invisible(output$match_side); session$setInputs(mt_edit_elig = 1)
   stopifnot(rv$pstep == "elig", setequal(rv$pdone, c("pool", "design")), !ranked())
@@ -114,6 +116,22 @@ testServer(app, {
   src0 <- rv$plan_src; own <- ep$tr$nct[1]; rv$plan_src <- list(type = "registered trial", nct = own, start = as.Date(NA)); session$flushReact()   # a plan taken from a trial of the group
   stopifnot(!grepl("own record left out", fun), grepl("own record left out", html(output$match_funnel)), nrow(era_preview()$tr) == nrow(ep$tr) - 1, !own %in% era_preview()$tr$nct)
   rv$plan_src <- src0; session$flushReact(); stopifnot(identical(html(output$match_funnel), fun))
+  # the condition group: a note gives the search behind it, and another condition can be searched
+  s0 <- group_reg()$search; g0 <- rv$groups; note <- html(output$group_note)
+  stopifnot(grepl(paste("Searched on", format(Sys.Date(), "%d %B %Y")), note, fixed = TRUE), grepl(format(s0$in_scope, big.mark = ","), note, fixed = TRUE), s0$in_scope == nrow(ep$tr))
+  if (!verbose) {
+    find <- function(words, n) session$setInputs(mesh_new = words, mesh_find = n)
+    find("", 1); find("qxzzv", 2); stopifnot(identical(rv$groups, g0))   # nothing typed, nothing found: the list stays as it was
+    find("osteosarcoma", 3); stopifnot(rv$groups$term[1] == "Osteosarcoma", all(g0$mesh_id %in% rv$groups$mesh_id))
+    session$setInputs(mesh = rv$groups$mesh_id[1]); stopifnot(group_reg()$search$term == "Osteosarcoma", !identical(html(output$match_funnel), fun))
+    # no connection: the page says so and offers to search again, a run is refused, and the search works once the registry answers
+    code <- environment(get("search_group", envir = session$env)); base0 <- code$CTGOV_BASE; code$CTGOV_BASE <- "http://127.0.0.1:9/api/v2"
+    session$setInputs(mesh = "D006106"); lost <- html(output$match_funnel); session$setInputs(run = 20); find("glioblastoma", 4)
+    stopifnot(is.character(group_reg()), grepl("could not be reached", lost), grepl("Search again", lost), is.null(rv$state), rv$groups$term[1] == "Osteosarcoma")
+    code$CTGOV_BASE <- base0; session$setInputs(search_again = 1); stopifnot(is.list(group_reg()), !grepl("could not be reached", html(output$match_funnel)))
+    rv$groups <- g0; session$setInputs(mesh = g0$mesh_id[1]); stopifnot(identical(html(output$match_funnel), fun))
+    cat(sprintf("condition group %s: %d trials found online, %d of cancer; another condition searched; a lost connection reported and recovered: ok\n", s0$term, s0$found, s0$in_scope))
+  }
   if (!verbose) pick(c("profiler", "verifier", "matcher"), c("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"), 2)   # chosen after the plan was read
   session$setInputs(run = 3)
   st <- rv$state; stopifnot(!is.null(st))
@@ -211,7 +229,7 @@ testServer(app, {
     # the example dossier opens with no model calls, and its report renders
     u1 <- n_usage()
     session$setInputs(load_example = 1)
-    stopifnot(isTRUE(rv$state$meta$example), !is.null(rv$adv), n_usage() == u1)
+    stopifnot(isTRUE(rv$state$meta$example), !is.null(rv$adv), n_usage() == u1, rv$groups$mesh_id == rv$state$plan$group_id)
     # two close trials stopped for slow or poor accrual inside the window; one was still open at its end and is counted apart
     eb <- rv$state$evidence$breakdown
     stopifnot(eb$trials[eb$outcome == "Failed to recruit: no detail given"] == 2, !any(eb$family == "late"),
@@ -250,8 +268,9 @@ testServer(app, {
     run_example <- function(file, group_term, k, extra = list()) {
       session$setInputs(synopsis = paste(readLines(file, warn = FALSE, encoding = "UTF-8"), collapse = " "), read = 10 + k)
       q <- rv$pr$questions; n_items <- length(rv$pr$profile$eligibility$items)
-      g <- match_mesh(group_term, vocab, 1)
-      do.call(session$setInputs, c(list(mesh = g$mesh_id[1], n_cand = 12, n_reads = 1, pf_elig = as.character(seq_len(n_items)),
+      session$setInputs(mesh_new = group_term, mesh_find = 10 + k)   # the mock profiler gives every plan the example's tumour
+      stopifnot(rv$groups$term[1] == group_term)
+      do.call(session$setInputs, c(list(mesh = rv$groups$mesh_id[1], n_cand = 12, n_reads = 1, pf_elig = as.character(seq_len(n_items)),
                                         era = c(PRECEDENT$start_year_from, NA)),
                                    setNames(lapply(c(PROFILE_SECTIONS, "match"), function(s) q$id[question_section(q$field) == s]), paste0("pq_", c(PROFILE_SECTIONS, "match"))), extra))
       stopifnot(rv$pstep == "pool", !length(rv$pdone))   # a new plan starts at the first section
@@ -271,8 +290,7 @@ testServer(app, {
     # ranking then puts trials of another purpose than treatment first
     st <- run_example(ex_files[2], "Peripheral Nervous System Diseases", 2, list(pf_purpose = "supportive_care"))
     stopifnot(st$profile$purpose$value == "supportive_care")
-    regt <- load_registry(PRECEDENT$db_file_onc)
-    g_all <- regt$trials[regt$trials$nct %in% group_ncts(regt, match_mesh("Peripheral Nervous System Diseases", vocab, 1)$mesh_id[1]) & regt$trials$at_risk, ]
+    g_all <- group_reg()$trials; g_all <- g_all[g_all$at_risk, ]
     share_read <- mean(st$cand$purpose != "TREATMENT", na.rm = TRUE); share_group <- mean(g_all$purpose != "TREATMENT", na.rm = TRUE)
     stopifnot(share_read > share_group)
     cat(sprintf("supportive-care plan: purpose %s; non-treatment trials among the %d read %.0f%%, in the group %.0f%%; tier %s

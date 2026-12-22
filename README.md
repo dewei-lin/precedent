@@ -9,16 +9,14 @@ Precedent reads the synopsis or protocol of a planned phase II cancer trial and 
 You need [R](https://cran.r-project.org) (built and tested with 4.6.1) and an [Anthropic API key](https://platform.claude.com/settings/keys). Paste the key between the empty quotes, then run:
 
 ```r
-install.packages(c("shiny", "bslib", "DT", "httr2", "jsonlite",
-                   "DBI", "duckdb", "digest", "xml2", "pdftools"))
+install.packages(c("shiny", "bslib", "DT", "httr2", "jsonlite", "digest", "xml2", "pdftools"))
 Sys.setenv(ANTHROPIC_API_KEY = "")   # your key goes here
-options(timeout = 600)               # time for the download, about 13 MB
 shiny::runGitHub("precedent", "dewei-lin")
 ```
 
-The app opens in your browser once R has downloaded and prepared the trial registry, which can take up to a minute. Choose **Start**, then upload a protocol, paste a synopsis, or enter the NCT number of a registered trial. A dossier of 20 trials costs about $1.30 in API calls; the app shows an estimate before the run and lets you change the model of each step.
+The app opens in your browser. Choose **Start**, then upload a protocol, paste a synopsis, or enter the NCT number of a registered trial. For each plan the app searches [ClinicalTrials.gov](https://clinicaltrials.gov) as it stands that day, so there is no data file to download. A dossier of 20 trials costs about $1.30 in Claude API calls; the app shows an estimate before the run and lets you change the model of each step.
 
-**No key yet?** Leave the quotes empty and choose **Open the example dossier**. The example makes no API calls.
+**No key yet?** Leave the quotes empty and choose **Open the example dossier**. The example calls no model.
 
 <details>
 <summary>Keep a copy on your computer</summary>
@@ -105,26 +103,25 @@ In the example, 2 of the 11 close trials with an organ-function limit failed to 
 
 - Precedent is a research prototype. A statistician should read the evidence before acting on it.
 - Comparisons between trials are associations: trials that differ on one feature differ on others.
-- Registry records are read as they stand today, so a stopped trial may list fewer sites than it planned.
+- Registry records are read as they stand on the day of the search. The same plan can find other trials later, and a stopped trial may list fewer sites than it planned. Each dossier keeps its search and the trials found.
 - The current instructions have been tried on a few plans only, and most agents were tested on smaller models than the default. See [the details](docs/DETAILS.md#models).
-- The text of your plan is sent to the Claude API when you choose *Read the plan*.
+- When you choose *Read the plan*, the text of your plan goes to the Claude API. The plan's condition and its sponsor's name go to ClinicalTrials.gov as search words.
 
 ## In the repository
 
 | Path | Content |
 |---|---|
-| `app.R`, `R/` | The app: screens, agents, ranking, pooling and report |
+| `app.R`, `R/` | The app: screens, search, agents, ranking, pooling and report |
 | `skills/` | The seven agent skills |
 | `examples/` | A fictional plan, the dossier built from it and its printable report |
-| `data/registry_onc2.duckdb` | The registry file: 31,294 phase II trials with a cancer condition |
-| `tests/` | 360 unit checks, no API calls |
+| `tests/` | 479 unit checks, no API calls |
 | [`docs/DETAILS.md`](docs/DETAILS.md) | Screens, models and costs, tests, code map and known limits |
 
 ## Data and sources
 
-Trial data come from [ClinicalTrials.gov](https://clinicaltrials.gov) (U.S. National Library of Medicine), processed on 18 December 2026. The registry file keeps phase II trials with a cancer condition and a selection of fields; code adds derived fields, such as the category of a stop reason. `Rscript scripts/build_registry_onc.R` rebuilds the file with current data. The registry's [terms and conditions](https://clinicaltrials.gov/about-site/terms-conditions) apply to the data.
+Trial data come from [ClinicalTrials.gov](https://clinicaltrials.gov) (U.S. National Library of Medicine). The app searches its [public interface](https://clinicaltrials.gov/data-api/api) for interventional phase II trials with a cancer condition, keeps the answers in memory while it is open, and adds derived fields, such as the category of a stop reason. The example dossier was built from the records of 18 December 2026. The registry's [terms and conditions](https://clinicaltrials.gov/about-site/terms-conditions) apply to the data.
 
-The 9.9% in the introduction is computed from the registry file, with stop reasons coded by a keyword rule. Published sources:
+The 9.9% in the introduction is counted from all phase II cancer trials on ClinicalTrials.gov on 18 December 2026, with stop reasons coded by a keyword rule; `Rscript scripts/background_rates.R` counts it again on current records. Published sources:
 
 - Bennette CS, Ramsey SD, McDermott CL, et al. Predicting low accrual in the National Cancer Institute's Cooperative Group clinical trials. *J Natl Cancer Inst* 2016;108(2):djv324. [doi:10.1093/jnci/djv324](https://doi.org/10.1093/jnci/djv324)
 - Bowling H, Cocucci A, Koo DCE, Harrison RK. Analysis of phase II and phase III clinical trial terminations from 2013 to 2023. *Nat Rev Drug Discov* 2026;25(5):345-346. [doi:10.1038/d41573-025-00208-6](https://doi.org/10.1038/d41573-025-00208-6)

@@ -2,7 +2,7 @@
 
 CTGOV_BASE <- "https://clinicaltrials.gov/api/v2"
 
-# Structured fields for the local registry table (no long text).
+# Registry fields of a dossier (no long text). The search for a condition group uses a shorter list (R/search.R).
 CTGOV_STRUCT_FIELDS <- c(
   "NCTId", "BriefTitle", "OverallStatus", "WhyStopped", "StartDate", "StartDateType",
   "PrimaryCompletionDate", "CompletionDate", "CompletionDateType",
@@ -35,19 +35,61 @@ CTGOV_TEXT_FIELDS <- c(
 ctgov_request <- function(path = "studies") {
   httr2::request(CTGOV_BASE) |>
     httr2::req_url_path_append(path) |>
-    httr2::req_user_agent("precedent-draft/0.1 (httr2)") |>
+    httr2::req_user_agent("R httr2") |>
     httr2::req_throttle(capacity = 40, fill_time_s = 60) |>
     httr2::req_retry(max_tries = 5,
                      is_transient = function(r) httr2::resp_status(r) %in% c(429, 500, 502, 503, 504)) |>
     httr2::req_timeout(120)
 }
 
-ctgov_page <- function(query = list(), fields, page_token = NULL, page_size = 1000) {
+# Sends requests at once and returns the contents of the answers. PRECEDENT_SEARCH_CACHE, a folder, keeps
+# every answer and reuses it: for repeated test runs, so that they do not burden the registry.
+ctgov_perform <- function(reqs) {
+  dir <- Sys.getenv("PRECEDENT_SEARCH_CACHE"); if (nzchar(dir)) dir.create(dir, showWarnings = FALSE, recursive = TRUE)
+  f <- if (nzchar(dir)) file.path(dir, paste0(vapply(reqs, function(r) digest::digest(r$url, "xxhash64"), ""), ".json")) else rep("", length(reqs))
+  need <- which(!nzchar(f) | !file.exists(f))
+  out <- vector("list", length(reqs))
+  if (length(need)) {
+    res <- tryCatch(httr2::req_perform_parallel(reqs[need], progress = FALSE), error = function(e) stop(ctgov_problem(e), call. = FALSE))
+    for (k in seq_along(need)) { i <- need[k]
+      if (nzchar(f[i])) writeBin(res[[k]]$body, f[i])
+      out[[i]] <- httr2::resp_body_json(res[[k]], simplifyVector = FALSE) }
+  }
+  for (i in setdiff(seq_along(reqs), need)) out[[i]] <- jsonlite::fromJSON(f[i], simplifyVector = FALSE)
+  out
+}
+# What went wrong, in words for the user.
+ctgov_problem <- function(e) {
+  code <- if (inherits(e, "httr2_http")) e$status %||% httr2::resp_status(e$resp) else NA
+  if (code %in% 429) "ClinicalTrials.gov is receiving too many requests from this computer. Wait a minute, then search again."
+  else if (!is.na(code)) sprintf("ClinicalTrials.gov answered with an error (HTTP %s). Search again in a few minutes.", code)
+  else "ClinicalTrials.gov could not be reached. Check the internet connection, then search again."
+}
+
+ctgov_page_request <- function(query = list(), fields, page_token = NULL, page_size = 1000) {
   q <- c(query, list(fields = paste(fields, collapse = ","), pageSize = page_size,
                      countTotal = "true"))
   if (!is.null(page_token)) q$pageToken <- page_token
-  req <- do.call(httr2::req_url_query, c(list(ctgov_request("studies")), q))
-  httr2::resp_body_json(httr2::req_perform(req), simplifyVector = FALSE)
+  do.call(httr2::req_url_query, c(list(ctgov_request("studies")), q))
+}
+ctgov_page <- function(...) ctgov_perform(list(ctgov_page_request(...)))[[1]]
+
+# Several searches at once, each followed to its last page or to `max_pages`. `fields`, `page_size` and
+# `max_pages` are one value for all searches, or one for each. Returns the studies of each search and the
+# number of trials the registry reports for it.
+ctgov_fetch_many <- function(queries, fields, page_size = 1000, max_pages = Inf) {
+  n <- length(queries); fields <- if (is.list(fields)) fields else rep(list(fields), n)
+  page_size <- rep_len(page_size, n); max_pages <- rep_len(max_pages, n)
+  out <- rep(list(list()), n); total <- rep(0L, n); token <- vector("list", n); todo <- seq_len(n); page <- 0
+  while (length(todo)) {
+    page <- page + 1
+    res <- ctgov_perform(lapply(todo, function(i) ctgov_page_request(queries[[i]], fields[[i]], token[[i]], page_size[i])))
+    for (k in seq_along(todo)) { i <- todo[k]
+      out[[i]] <- c(out[[i]], res[[k]]$studies); token[i] <- list(res[[k]]$nextPageToken)
+      if (!is.null(res[[k]]$totalCount)) total[i] <- as.integer(res[[k]]$totalCount) }
+    todo <- todo[!vapply(token[todo], is.null, TRUE) & page < max_pages[todo]]
+  }
+  list(studies = out, total = total)
 }
 
 # All pages of a query. `on_page` receives the page number and running count.
@@ -73,10 +115,7 @@ ctgov_fetch_ids <- function(ids, fields = CTGOV_TEXT_FIELDS) {
   }), recursive = FALSE)
 }
 
-ctgov_data_timestamp <- function() {
-  r <- httr2::req_perform(ctgov_request("version"))
-  httr2::resp_body_json(r)$dataTimestamp
-}
+ctgov_data_timestamp <- function() ctgov_perform(list(ctgov_request("version")))[[1]]$dataTimestamp
 
 # ---- parsing --------------------------------------------------------------
 

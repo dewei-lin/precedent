@@ -17,7 +17,7 @@ WORKFLOW_NODES <- list(
   list(id = "you1", col = 3, y = WF_MAIN_Y, kind = "you", title = "2 You", sub = "confirm or edit",
        tip = "Entries that are inferred, unquoted or flagged are put to you before anything is computed. You can edit any entry, and add or drop eligibility restrictions."),
   list(id = "ret", col = 4, y = WF_MAIN_Y, kind = "code", title = "3 Retrieve", sub = "code",
-       tip = "On the Match page you set the condition group and the start years. Code then ranks the group's registered phase II cancer trials whose four-year window has closed: tumour words first, then setting, line of therapy, biomarker selection and design."),
+       tip = "On the Match page you set the condition group and the start years. The app searches ClinicalTrials.gov for the group's phase II cancer trials, and code ranks those whose four-year window has closed: tumour words first, then setting, line of therapy, biomarker selection and design."),
   list(id = "match", col = 5, y = WF_UP_Y, kind = "ai", title = "4a Matcher", sub = "AI agent",
        tip = "Rates each of the top-ranked trials as same, adjacent or different from your plan on tumour and setting, line of therapy and biomarker selection, with a quote from the trial's record. It never sees how a trial ended. A rating it cannot settle becomes a question for you."),
   list(id = "lab", col = 5, y = WF_DOWN_Y, kind = "ai", title = "4b Labeller", sub = "AI agent",

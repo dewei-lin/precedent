@@ -139,6 +139,10 @@ dossier_report_html <- function(state, adv = NULL) {
       H$p(class = "muted", sprintf("Agents: %s. Instructions: %s. Ranking: %s; %d candidates read, %d read%s each. Language models read and explain; code computes every number and checks every quote.",
         paste(vapply(names(m$agents), function(k) sprintf("%s %s (%s)", k, m$agents[[k]]$model, m$agents[[k]]$effort), ""), collapse = "; "),
         paste(names(m$prompts), m$prompts, collapse = ", "), gsub("_", " ", m$ranking), m$n_candidates, m$n_reads, if (m$n_reads == 1) "" else "s")),
+      if (!is.null(m$search)) { s <- m$search; out <- s$found - s$in_scope
+        H$p(class = "muted", sprintf("Search: ClinicalTrials.gov on %s, condition group %s%s: %s trials%s. Condition words: %s. Filter: %s.",
+          substr(s$searched_at, 1, 10), .s(s$term, s$group), if (isTRUE(s$term_itself_only)) " (the term itself, without narrower terms)" else "",
+          format(s$in_scope, big.mark = ","), if (out) sprintf(", after %d without a cancer were dropped", out) else "", s$condition, s$filter)) },
       H$p(class = "muted", "Precedents describe what happened to trials like the plan. Differences between precedents are associations in the registry, not effects of a design choice. Registry fields come from the records as they stand today, not as they stood when each trial started."))
   paste0("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Precedent dossier</title>\n<style>",
          DISPLAY_CSS, REPORT_CSS, "</style>\n</head>\n", as.character(body), "\n</html>\n")

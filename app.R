@@ -1,15 +1,13 @@
 # Precedent: precedent dossier for a planned phase II cancer trial.
 # Run from R:  shiny::runApp("<path to this folder>"). README.md shows the start with an API key.
-# Files in R/ are sourced automatically by Shiny. PRECEDENT_LLM=mock runs with no API calls;
+# Files in R/ are sourced automatically by Shiny. The app reads no data file: it searches ClinicalTrials.gov
+# for each plan (R/search.R). PRECEDENT_LLM=mock runs with no calls of a model;
 # PRECEDENT_CHEAP=1 runs every agent on Claude Haiku 5.5 for bug checks.
 
 library(shiny)
 library(bslib)
 options(shiny.maxRequestSize = 30 * 1024^2)   # uploaded protocols can run to tens of megabytes
 
-reg <- load_registry(PRECEDENT$db_file_onc)
-vocab <- mesh_vocabulary(reg)
-invisible(registry_idf(reg))
 # The example plan (fictional), offered on the plan page. The example dossier is built from it (scripts/build_example.R).
 EXAMPLE_PLAN <- file.path("examples", "example_synopsis_onc.txt")
 read_plan_file <- function(f) paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = " ")
@@ -218,7 +216,8 @@ ui <- page_navbar(
       h5("What Precedent does"),
       p("The profiler reads the plan and quotes the passage behind every entry; a second model checks the profile, and code checks every quote word for word.",
         "Entries that are inferred, unquoted or flagged are put to you before anything is computed."),
-      p("Code ranks the registered phase II cancer trials of the chosen condition group whose four-year window has closed:",
+      p("The app searches ClinicalTrials.gov for the phase II cancer trials of the chosen condition group, as their records stand that day.",
+        "Code ranks the trials whose four-year window has closed:",
         "tumour words first, then the setting and line of therapy, then biomarker selection, with design as a tie-break.",
         "The matcher reads the top candidates and rates tumour and setting, line of therapy and biomarker selection as same, adjacent or different,",
         "without seeing any outcome. It marks a rating it cannot settle as a judgment call and writes a question for you.",
@@ -229,6 +228,7 @@ ui <- page_navbar(
       h5("Known limits of this draft"),
       tags$ul(
         tags$li("Registry fields come from the records as they stand today, not as they stood when each trial started; the site count of a stopped trial may be the final, shorter list."),
+        tags$li("ClinicalTrials.gov changes every day, so the same plan can find other trials later. Each dossier keeps the date of its search, the search itself and the trials found."),
         tags$li("Planned enrollment is left out of the similarity weights: finished trials report actual enrollment, which reflects the outcome."),
         tags$li("Trials with every site in China enter no rate, because most of their records end in unknown status."),
         tags$li("The ranking that decides which trials are read was checked on 259 development pairs from three matcher tests only."),
@@ -243,7 +243,8 @@ ui <- page_navbar(
 server <- function(input, output, session) {
   rv <- reactiveValues(pr = NULL, state = NULL, adv = NULL, sp = NULL, cost = NULL, adv_cost = NULL, elig_extra = list(),
                        plan_src = NULL, upload_msg = NULL, skip_tab_menu = FALSE, detail_nct = NULL,
-                       pstep = "pool", pdone = character(0), psnap = NULL, agents = PRECEDENT$agents, sp_agents = NULL)
+                       pstep = "pool", pdone = character(0), psnap = NULL, agents = PRECEDENT$agents, sp_agents = NULL,
+                       groups = NULL, groups_error = NULL, search_again = 0)
 
   output$status_pill <- renderUI({
     txt <- if (PRECEDENT$llm_mode == "mock") "Mock mode: synthetic readings, no model calls"
@@ -327,7 +328,7 @@ server <- function(input, output, session) {
                              if (!is.na(res$start)) sprintf(" (started %s)", format(res$start, "%B %Y")) else ""), duration = 8)
   })
   era_end_default <- function() {   # a registered trial: the year before it started
-    s <- rv$plan_src; latest <- latest_start_year(reg$as_of)
+    s <- rv$plan_src; latest <- latest_start_year(Sys.Date())
     if (identical(s$type, "registered trial") && !is.null(s$start) && !is.na(s$start))
       max(PRECEDENT$start_year_from, min(latest, as.integer(format(s$start, "%Y")) - 1L)) else latest
   }
@@ -379,6 +380,7 @@ server <- function(input, output, session) {
                   questions = data.frame(id = character(), field = character(), question = character(), stringsAsFactors = FALSE))
     rv$state <- st; rv$adv <- ex$adv; rv$sp <- NULL; rv$elig_extra <- list(); rv$plan_src <- list(type = "example dossier")
     rv$psnap <- st$profile; rv$pdone <- PROFILE_SECTIONS; rv$pstep <- "done"
+    rv$groups <- data.frame(mesh_id = st$plan$group_id, term = st$plan$group_term, n_trials = NA, direct = FALSE); rv$groups_error <- NULL
     rv$cost <- list(calls = 0, cost = 0); rv$adv_cost <- list(calls = 0, cost = 0)
     updateTextAreaInput(session, "synopsis", value = st$synopsis)
     nav_select("tabs", "dossier")
@@ -392,6 +394,7 @@ server <- function(input, output, session) {
     res <- tryCatch(withProgress(message = "Profiler and checker reading the plan", value = 0.3, profile_plan(input$synopsis, rv$agents)),
                     error = function(e) { showNotification(conditionMessage(e), type = "error", duration = 10); NULL })
     req(res)
+    look_up_groups(c(.s(res$profile$mesh_term), .s(res$profile$mesh_broader)))
     res$read_at <- Sys.time()   # the same reading twice still gives a fresh form, without the entries typed before
     rv$pr <- res; rv$state <- NULL; rv$adv <- NULL; rv$sp <- NULL; rv$elig_extra <- list()
     rv$psnap <- res$profile; rv$pdone <- character(0); rv$pstep <- "pool"
@@ -557,7 +560,8 @@ server <- function(input, output, session) {
     nm <- input$pf_sponsor_name %||% ""
     if (!nzchar(trimws(nm)) || nm == "NOT_STATED") { showNotification("Enter the sponsor name first.", type = "warning"); return() }
     sp <- rv$agents$sponsor; rv$sp_agents <- rv$agents["sponsor"]
-    rv$sp <- withProgress(message = "Matching the sponsor", value = 0.5, pick_sponsor(nm, reg, sp$model, sp$effort))
+    rv$sp <- tryCatch(withProgress(message = "Matching the sponsor", value = 0.5, pick_sponsor(nm, NULL, sp$model, sp$effort)),
+                      error = function(e) { showNotification(conditionMessage(e), type = "error", duration = 10); NULL })
   })
   output$sp_ui <- renderUI({
     sp <- rv$sp; req(sp)
@@ -590,25 +594,45 @@ server <- function(input, output, session) {
   # Which trials are compared with the plan: the user sets the condition group, the era and the number
   # of trials to read, and code ranks. The page is rendered with each new profile, also while its tab is
   # hidden, and stays in the browser, so the choices survive a return to the profile.
+  # The conditions to choose from are looked up on ClinicalTrials.gov when the plan is read (find_groups,
+  # R/search.R); a look-up that fails leaves a message and the box to search for another condition.
+  look_up_groups <- function(terms) {
+    rv$groups_error <- NULL
+    rv$groups <- tryCatch(withProgress(message = "Looking up the condition on ClinicalTrials.gov", value = 0.5, find_groups(terms)),
+                          error = function(e) { rv$groups_error <- conditionMessage(e); NULL })
+  }
+  group_choices <- function(g) if (NROW(g)) setNames(g$mesh_id, paste0(g$term, ifelse(is.na(g$n_trials), "", sprintf(" (%s trials%s)",
+    format(g$n_trials, big.mark = ",", trim = TRUE), ifelse(g$direct, " filed under this term itself", ""))))) else character(0)
+  observeEvent(input$mesh_find, {
+    if (!nzchar(trimws(input$mesh_new %||% ""))) { showNotification("Enter a condition first.", type = "warning"); return() }
+    old <- rv$groups; look_up_groups(input$mesh_new); new <- rv$groups
+    if (!NROW(new)) { showNotification(rv$groups_error %||% "No phase II cancer trial was found for this condition. Try another word for it.", type = "warning", duration = 10); rv$groups <- old; return() }
+    rv$groups <- rbind(new, old[!old$mesh_id %in% new$mesh_id, ]); rv$groups_error <- NULL
+    updateSelectInput(session, "mesh", choices = group_choices(rv$groups), selected = new$mesh_id[1])
+  })
   output$match_ui <- renderUI({
     pr <- rv$pr
     if (is.null(pr)) return(card(card_body(p("Read a plan and confirm its profile first."))))
     p0 <- pr$profile
-    mm <- unique(rbind(match_mesh(p0$mesh_term, vocab), match_mesh(p0$mesh_broader, vocab)))
-    choices <- setNames(mm$mesh_id, sprintf("%s (%d trials)", mm$term, mm$n_trials))
+    choices <- group_choices(isolate(rv$groups))
     with_side(title = "Confirmed profile", side = "match_side", left = div(
       conditionalPanel("output.pstep != 'done'", card(card_header("Confirm the profile first"), card_body(
         p("Trials are ranked against your confirmed profile. ", textOutput("match_wait", inline = TRUE)),
         div(actionButton("to_profile", "Back to the profile", class = "btn-primary"))))),
       conditionalPanel("output.pstep == 'done'", card(card_header("Choose the trials to compare with your plan"), card_body(
-        p("Code narrows the registry to the trials most like your plan, and the matcher reads only the closest ones. You set the condition group, the years and how many to read. No model is called until you press the button at the bottom."),
+        p("The app searches ClinicalTrials.gov for the trials of the condition group, code ranks them by how well they fit your plan, and the matcher reads only the closest ones. You set the condition group, the years and how many to read. No model is called until you press the button at the bottom."),
         div(uiOutput("match_funnel"), uiOutput("match_note")),
         question_box(pr$questions, "match"),
         div(class = "match-sec", tags$h6("Condition group"),
           selectInput("mesh", NULL, choices, width = "100%"),
-          p(class = "muted", sprintf("The cancer your plan is compared within, as a MeSH term of the registry. The profiler proposed \u201c%s\u201d (broader: \u201c%s\u201d).", .s(p0$mesh_term), .s(p0$mesh_broader)))),
+          p(class = "muted", sprintf("The cancer your plan is compared within, as a MeSH term of ClinicalTrials.gov. The profiler proposed \u201c%s\u201d (broader: \u201c%s\u201d).", .s(p0$mesh_term), .s(p0$mesh_broader))),
+          uiOutput("group_note"),
+          tags$details(class = "mt-1", open = if (!length(choices)) NA, tags$summary(class = "muted", "None of these fits? Search for another condition"),
+            div(class = "mt-2", style = "display:flex;gap:8px",   # with no group found, the box holds the profiler's term, to search again or to change
+                textInput("mesh_new", NULL, if (!length(choices)) c(stated(p0$mesh_term), "")[1] else "", placeholder = "Esophageal Neoplasms", width = "100%"),
+                actionButton("mesh_find", "Search", class = "btn-outline-primary", style = "height:36px;padding:0 18px")))),
         div(class = "match-sec", tags$h6("Precedent era"),
-          sliderInput("era", "Trials of the group that started in", min = 1990, max = latest_start_year(reg$as_of),
+          sliderInput("era", "Trials of the group that started in", min = 1990, max = latest_start_year(Sys.Date()),
                       value = c(PRECEDENT$start_year_from, isolate(era_end_default())), step = 1, sep = "", ticks = FALSE, width = "100%"),
           uiOutput("era_ui")),
         div(class = "match-sec", tags$h6("Trials for the matcher"),
@@ -622,30 +646,50 @@ server <- function(input, output, session) {
   outputOptions(output, "match_ui", suspendWhenHidden = FALSE)
   output$match_wait <- renderText(paste0("Still to confirm: ", paste(tolower(PROFILE_STEPS[setdiff(PROFILE_SECTIONS, rv$pdone)]), collapse = ", "), "."))
 
+  # The trials of the chosen group, searched on ClinicalTrials.gov when the profile is confirmed and then kept
+  # in memory (search_group, R/search.R); a text when the search failed.
+  group_reg <- reactive({
+    rv$search_again; req(rv$pr, nzchar(input$mesh %||% ""), profile_done())
+    withProgress(message = "Searching ClinicalTrials.gov", value = 0, tryCatch(
+      search_group(input$mesh, function(stage, v) setProgress(value = v, detail = stage)), error = conditionMessage))
+  })
+  observeEvent(input$search_again, rv$search_again <- rv$search_again + 1)
+  output$group_note <- renderUI({
+    if (!is.null(rv$groups_error) && !NROW(rv$groups)) return(p(class = "text-danger", rv$groups_error))
+    if (!NROW(rv$groups)) return(p(class = "text-danger", "ClinicalTrials.gov has no phase II cancer trial under these terms. Search for another condition."))
+    g <- group_reg(); req(is.list(g)); s <- g$search; out <- s$found - s$in_scope
+    p(class = "muted", sprintf("Searched on %s: %s interventional phase II trials%s; trials that are also phase I or phase III are left out.%s", format(as.Date(substr(s$searched_at, 1, 10)), "%d %B %Y"),
+        format(s$in_scope, big.mark = ","), if (out) sprintf(", after %d without a cancer were dropped", out) else "",
+        if (s$term_itself_only) sprintf(" With the cancers below it, this term has more than %s trials, so only those filed under the term itself were searched.", format(SEARCH_MAX, big.mark = ",")) else ""))
+  })
+
   # Precedent era (R/era.R): which trials of the condition group can be precedents, and which of
-  # them code ranks highest, for the matcher to read. Code only, on the local registry, so the page
-  # follows its controls at no cost. The sponsor matches, if found, enter the ranking as in the run.
+  # them code ranks highest, for the matcher to read. Code only, on the trials held in memory, so the
+  # page follows its controls at no cost. The sponsor matches, if found, enter the ranking as in the run.
   # Code ranks every scorable trial of the group once per profile, group and sponsor match; the
   # era and the number of reads then only filter and cut that order, which gives the same trials
   # as ranking within the era (checked on the example, 2026-12-20), so the slider costs nothing.
   group_rank <- reactive({
-    pr <- rv$pr; req(pr, input$mesh, profile_done())
-    prof <- rv$psnap
+    pr <- rv$pr; reg <- group_reg(); req(is.list(reg))
+    prof <- rv$psnap; sponsors <- if (!is.null(rv$sp)) input$sp_names
     self <- unique(c(plan_nct(), regmatches(pr$source, gregexpr("NCT[0-9]{8}", pr$source))[[1]]))
     withProgress(message = "Ranking the condition group", value = 0.5, {
-      plan <- plan_from_profile(prof, reg, input$mesh, if (!is.null(rv$sp)) input$sp_names)
+      if (length(sponsors)) reg <- with_sponsors(reg, sponsors)
+      plan <- plan_from_profile(prof, reg, input$mesh, sponsors)
       grp <- group_ncts(reg, input$mesh)
-      list(ranked = retrieve_candidates(reg, plan, Inf, prof, exclude = self)$cand, own = any(self %in% grp),
+      list(ranked = retrieve_candidates(reg, plan, Inf, prof, exclude = self)$cand, own = any(self %in% grp), as_of = reg$as_of,
            tr = reg$trials[reg$trials$nct %in% setdiff(grp, self), ])
     })
   })
   era_preview <- reactive({
     g <- group_rank(); req(input$n_cand)
-    sy <- resolve_start_years(input$era %||% c(PRECEDENT$start_year_from, NA), reg$as_of)
+    sy <- resolve_start_years(input$era %||% c(PRECEDENT$start_year_from, NA), g$as_of)
     cand <- head(g$ranked[in_start_years(g$ranked$start_date, sy), ], input$n_cand)
-    list(sy = sy, rc = list(cand = cand), tr = g$tr, own = g$own, cnt = start_year_counts(g$tr, cand$nct))
+    list(as_of = g$as_of, sy = sy, rc = list(cand = cand), tr = g$tr, own = g$own, cnt = start_year_counts(g$tr, cand$nct))
   })
   output$match_funnel <- renderUI({
+    g <- group_reg()
+    if (is.character(g)) return(div(class = "alert alert-warning", g, " ", actionLink("search_again", "Search again")))
     e <- era_preview(); cnt <- e$cnt
     div(class = "funnel",
       fstat(nrow(e$tr), paste0("trials in the condition group", if (e$own) ", your plan's own record left out")), farrow,
@@ -662,7 +706,7 @@ server <- function(input, output, session) {
                                     nrow(st$cand), length(intersect(pick, st$cand$nct)), length(pick)))
   })
   output$era_ui <- renderUI({
-    e <- era_preview(); cnt <- e$cnt; sy <- e$sy; latest <- latest_start_year(reg$as_of)
+    e <- era_preview(); cnt <- e$cnt; sy <- e$sy; latest <- latest_start_year(e$as_of)
     share <- function(k) { n <- sum(cnt$scorable[k] - cnt$missing[k]); f <- sum(cnt$failed[k]); if (n) sprintf("%.1f%% failed to recruit (%d of %d)", 100 * f / n, f, n) }
     s_in <- share(cnt$year >= sy[["from"]] & cnt$year <= sy[["to"]]); s_before <- share(cnt$year < sy[["from"]])
     rd <- as.integer(format(e$rc$cand$start_date, "%Y"))
@@ -689,9 +733,11 @@ server <- function(input, output, session) {
   })
 
   observeEvent(input$run, {
-    req(rv$pr, input$mesh)
+    req(rv$pr)
     if (!profile_done()) { showNotification("Confirm the three profile sections first.", type = "warning"); return() }
+    if (!nzchar(input$mesh %||% "")) { showNotification("Choose a condition group first.", type = "warning"); return() }
     if (!questions_settled("match")) return()
+    reg <- group_reg(); if (is.character(reg)) { showNotification(reg, type = "error", duration = 10); return() }
     prof <- rv$psnap
     before <- nrow(usage_rows())
     st <- tryCatch(withProgress(message = "Building the dossier", value = 0, {
