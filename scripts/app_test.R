@@ -16,6 +16,8 @@ u0 <- if (file.exists("cache/usage_log.csv")) nrow(read.csv("cache/usage_log.csv
 edited_entries <- function(p) names(p)[vapply(p, function(e) is.list(e) && identical(e$status, "user"), TRUE)]
 app <- shinyAppDir(".")
 testServer(app, {
+  went <- NULL; session$sendInputMessage <- function(inputId, message) if (inputId == "tabs") went <<- message$value   # the page the app opens
+  back <- function(s, n = 1) { went <<- NULL; do.call(session$setInputs, setNames(list(n), paste0("back_", s))); went }
   # landing page and start menu: Start opens the plan page; an uploaded text file fills the plan box
   session$setInputs(tabs = "home", start = 1)
   session$setInputs(opt_type = 1)
@@ -89,6 +91,11 @@ testServer(app, {
   invisible(output$match_side); session$setInputs(mt_edit_elig = 1)
   stopifnot(rv$pstep == "elig", setequal(rv$pdone, c("pool", "design")), !ranked())
   session$setInputs(run = 2); stopifnot(is.null(rv$state))
+  # Back, inside the profile, reopens the section before; from the first section it opens the plan
+  stopifnot(back("profile", 1) == "profile", rv$pstep == "design", identical(rv$pdone, "pool"))
+  stopifnot(back("profile", 2) == "profile", rv$pstep == "pool", !length(rv$pdone))
+  stopifnot(back("profile", 3) == "plan", rv$pstep == "pool", !is.null(rv$pr))
+  session$setInputs(pf_ok_pool = 4); session$setInputs(pf_ok_design = 4); stopifnot(rv$pstep == "elig", rv$psnap$sites$value == "8")
   session$setInputs(el_cat = "washout", el_text = "No radiotherapy within 2 weeks", el_add = 1)
   session$setInputs(pf_elig = as.character(seq_len(n_items + 1)))
   session$setInputs(pf_ok_elig = 3); do.call(session$setInputs, ticks("match"))
@@ -170,11 +177,18 @@ testServer(app, {
   if (!is.null(qs)) {
     ans <- list()
     for (i in seq_len(nrow(qs))) ans[[paste0("qa_", qs$id[i])]] <- if (qs$stage[i] == "match") "adjacent" else "recruitment|eligible_pool"
-    do.call(session$setInputs, c(ans, list(qa_save = 1)))
+    do.call(session$setInputs, c(ans[1], list(qa_save = 1)))   # saving opens What-if; what was not answered stays open
+    stopifnot(went == "whatif", nrow(rv$state$consult_log) == 1, nrow(qs) == 1 || NROW(rv$state$questions) > 0)
+    if (nrow(qs) > 1) { went <- NULL; do.call(session$setInputs, c(ans, list(qa_save = 2))); stopifnot(went == "whatif") }
     stopifnot(nrow(rv$state$consult_log) == nrow(qs), is.null(rv$state$questions) || !any(rv$state$questions$id %in% qs$id))
     invisible(output$consult_tbl)
     cat(sprintf("answers logged: %d; open questions now: %d\n", nrow(rv$state$consult_log), nrow(rv$state$questions %||% data.frame())))
   }
+  # every stage goes back to the one before it, and the dossier stays as it was
+  st0 <- rv$state; to <- vapply(c("plan", "profile", "match", "dossier", "questions", "whatif"), back, "", n = 9)
+  stopifnot(identical(unname(to), c("home", "plan", "profile", "match", "dossier", "questions")), identical(rv$state, st0), rv$pstep == "done")
+  went <- NULL; session$setInputs(to_whatif = 1); stopifnot(went == "whatif")
+  cat("saved answers open What-if; every stage goes back to the one before it: ok\n")
   # a label question: the mock labeller never disagrees, so force the case the consult rule
   # names (rule check flagged, adjudicator overruled the labeller) on a shown stopped precedent
   st <- rv$state; t <- st$result$trials

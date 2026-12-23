@@ -51,6 +51,11 @@ status_badge <- function(s) span(class = paste("badge", switch(s %||% "", stated
 plan_value <- function(p, k) { x <- value_label(k, p[[k]]$value)
   if (!nzchar(x) || x == "NOT_STATED") span(class = "muted", "not stated in the plan") else x }
 step_title <- function(n, label) tagList(span(class = "step-num", n), label)
+# The stages in order. Each has a button back to the one before it, in a bar that stays in view while the page scrolls.
+STAGES <- c(home = "Home", plan = "Plan", profile = "Profile", match = "Match", dossier = "Dossier", questions = "Questions", whatif = "What-if")
+stage_before <- function(s) names(STAGES)[match(s, names(STAGES)) - 1]
+back_label <- function(x) paste("\u2039 Back to", x)
+back_bar <- function(s) div(class = "back-bar", actionButton(paste0("back_", s), back_label(STAGES[[stage_before(s)]]), class = "btn-sm"))
 # The trial counts from the condition group down, on the match page and at the top of the dossier.
 fstat <- function(n, label, hl = FALSE) div(class = paste("fstat", if (hl) "hl"), div(class = "n", format(n, big.mark = ",")), div(class = "l", label))
 farrow <- span(class = "farrow", HTML("&#8250;"))
@@ -126,7 +131,8 @@ table.dataTable tbody td{vertical-align:top}
 body.modal-open #shiny-notification-panel{left:0;right:auto}
 .model-sets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .model-row{display:grid;grid-template-columns:1fr 270px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f6}.model-row .form-group{margin:0}
-.pf-side{position:sticky;top:12px}.pf-side-body{position:relative}
+.back-bar{position:sticky;top:0;z-index:20;background:#f4f7fa;padding:8px 0;margin-bottom:4px}.back-bar .btn{background:#fff;border:1px solid #cfdce8;color:#1d5f9e;font-weight:500}.back-bar .btn:hover{border-color:#1d76c2}
+.pf-side{position:sticky;top:54px}.pf-side-body{position:relative}
 .pf-sec+.pf-sec{margin-top:18px}.pf-sec-h{display:flex;justify-content:space-between;font-weight:600;border-bottom:1px solid #dbe6ef;padding-bottom:4px;margin-bottom:6px}
 .pf-item{font-size:.88rem;padding:5px 0;border-bottom:1px solid #eef2f6}.pf-l{font-size:.78rem;color:#5b6876}.pf-quote{font-size:.78rem;color:#5b6876}.pf-quote .ok{color:#1b7f3b}.pf-quote .bad{color:#b42318}
 "
@@ -167,7 +173,7 @@ ui <- page_navbar(
   header = tags$head(tags$style(HTML(paste0(css, DISPLAY_CSS, WORKFLOW_CSS, ERA_CSS))),
     tags$script(HTML("$(document).on('shiny:connected', function(){ Shiny.addCustomMessageHandler('focus', function(id){
       setTimeout(function(){ var el = document.getElementById(id); if (el) el.focus(); }, 350); });
-      Shiny.addCustomMessageHandler('pfstep', function(id){ setTimeout(function(){ window.scrollTo({top: 0});
+      Shiny.addCustomMessageHandler('pfstep', function(id){ window.scrollTo({top: 0}); setTimeout(function(){ window.scrollTo({top: 0});
         var b = document.getElementById('pf_side_body'), s = id && document.getElementById(id); if (b && s) b.scrollTop = s.offsetTop - 8; }, 350); }); });"))),
 
   nav_panel("Home", value = "home",
@@ -187,7 +193,7 @@ ui <- page_navbar(
           p(class = "muted", "Upload a synopsis or protocol, type one in, or open the example dossier.")),
       div(class = "principles", lapply(PRINCIPLES, function(x) div(tags$b(x[1]), span(x[2])))))),
 
-  nav_panel(step_title(1, "Plan"), value = "plan",
+  nav_panel(step_title(1, "Plan"), value = "plan", back_bar("plan"),
     layout_columns(col_widths = c(8, 4),
       card(card_body(
         div(class = "plan-head", h4("Your plan"), actionLink("plan_menu", "Choose another way to start")),
@@ -205,11 +211,11 @@ ui <- page_navbar(
              card_body(p(class = "muted", "A fictional single-arm trial in lung cancer after immunotherapy, for trying a live run."),
                        actionButton("ex_plan_load", "Put the example in the box", class = "btn-outline-primary")))))),
 
-  nav_panel(step_title(2, "Profile"), value = "profile", uiOutput("profile_ui")),
-  nav_panel(step_title(3, "Match"), value = "match", uiOutput("match_ui")),
-  nav_panel(step_title(4, "Dossier"), value = "dossier", uiOutput("dossier_ui")),
-  nav_panel(tagList(span(class = "step-num", 5), textOutput("q_tab", inline = TRUE)), value = "questions", uiOutput("questions_ui")),
-  nav_panel(step_title(6, "What-if"), value = "whatif", uiOutput("whatif_ui")),
+  nav_panel(step_title(2, "Profile"), value = "profile", back_bar("profile"), uiOutput("profile_ui")),
+  nav_panel(step_title(3, "Match"), value = "match", back_bar("match"), uiOutput("match_ui")),
+  nav_panel(step_title(4, "Dossier"), value = "dossier", back_bar("dossier"), uiOutput("dossier_ui")),
+  nav_panel(tagList(span(class = "step-num", 5), textOutput("q_tab", inline = TRUE)), value = "questions", back_bar("questions"), uiOutput("questions_ui")),
+  nav_panel(step_title(6, "What-if"), value = "whatif", back_bar("whatif"), uiOutput("whatif_ui")),
 
   nav_panel("About", value = "about",
     card(card_body(
@@ -225,6 +231,13 @@ ui <- page_navbar(
       p("The dossier lists the precedents with their design, assumptions and outcomes. The evidence tier says whether the close precedents (same or adjacent on tumour and line), each counted once, are numerous enough to show a failure rate.",
         "The advisor, an LLM with its own skill and a memory of the session, suggests changes to the parts of the plan the team can change.",
         "Code calls it only when a contrast between close precedents is at least indicative and favours the change, checks its text and supplies every number."),
+      h5("Benchmark"),
+      p("These are directions only: we will not run a benchmark until Precedent is more mature. The benchmark would ask how well Precedent predicts the recruitment outcome of a trial, compared with:"),
+      tags$ol(tags$li("general-purpose language models;"), tags$li("other prediction models;"), tags$li("human judgement.")),
+      p("Two directions keep a model from having read the outcomes it is asked to predict:"),
+      tags$ul(class = "list-unstyled ps-3",
+        tags$li(class = "mb-1", "(a) ", strong("Past trials, less advanced models."), " Models released before the outcomes of the trial pool were public, used with web search off, cannot have read an outcome."),
+        tags$li("(b) ", strong("Trials still recruiting, most advanced models."), " Any model can be used, the newest included, because these trials have no outcome to read yet.")),
       h5("Known limits of this draft"),
       tags$ul(
         tags$li("Registry fields come from the records as they stand today, not as they stood when each trial started; the site count of a stopped trial may be the final, shorter list."),
@@ -252,6 +265,15 @@ server <- function(input, output, session) {
            else if (isTRUE(rv$state$meta$example)) "Example dossier: fictional plan"
     if (!is.null(txt)) span(class = "pill", txt)
   })
+
+  # ---- moving between the stages --------------------------------------------------------
+  # Going back changes nothing by itself: what was read, confirmed and built stays. Within the profile, back
+  # reopens the section before; from the first section, or once all three are confirmed, it opens the plan.
+  go_to <- function(tab) { nav_select("tabs", tab); session$sendCustomMessage("pfstep", "") }
+  lapply(setdiff(names(STAGES), c("home", "profile")), function(s) observeEvent(input[[paste0("back_", s)]], go_to(stage_before(s))))
+  section_before <- function() { i <- match(rv$pstep, PROFILE_SECTIONS, nomatch = 1); if (i > 1) PROFILE_SECTIONS[i - 1] }
+  observe({ k <- section_before(); updateActionButton(session, "back_profile", label = back_label(if (is.null(k)) STAGES[["plan"]] else PROFILE_STEPS[[k]])) })
+  observeEvent(input$back_profile, { k <- section_before(); if (is.null(k)) go_to("plan") else edit_section(k) })
 
   # ---- models (R/models.R) ---------------------------------------------------------------
   # One window sets the model of every step. It is linked from each place that shows a cost; the
@@ -383,7 +405,7 @@ server <- function(input, output, session) {
     rv$groups <- data.frame(mesh_id = st$plan$group_id, term = st$plan$group_term, n_trials = NA, direct = FALSE); rv$groups_error <- NULL
     rv$cost <- list(calls = 0, cost = 0); rv$adv_cost <- list(calls = 0, cost = 0)
     updateTextAreaInput(session, "synopsis", value = st$synopsis)
-    nav_select("tabs", "dossier")
+    go_to("dossier")
     showNotification("Example dossier opened; no model calls were made.", duration = 6)
   })
 
@@ -401,7 +423,7 @@ server <- function(input, output, session) {
     cst <- run_cost(before)
     showNotification(sprintf("Profile ready (%d call%s, $%.4f). %d item%s to check.", cst$calls, if (cst$calls == 1) "" else "s",
                              cst$cost, nrow(res$questions), if (nrow(res$questions) == 1) "" else "s"), type = "message")
-    nav_select("tabs", "profile")
+    go_to("profile")
   })
 
   # ---- 2 profile -------------------------------------------------------------------
@@ -517,8 +539,7 @@ server <- function(input, output, session) {
 
   edit_section <- function(k) {
     rv$pdone <- setdiff(rv$pdone, k); rv$pstep <- k
-    nav_select("tabs", "profile")
-    session$sendCustomMessage("pfstep", "")
+    go_to("profile")
   }
   lapply(PROFILE_SECTIONS, function(k) {
     observeEvent(input[[paste0("pf_ok_", k)]], {
@@ -534,8 +555,8 @@ server <- function(input, output, session) {
     observeEvent(input[[paste0("pf_edit_", k)]], edit_section(k))
     observeEvent(input[[paste0("mt_edit_", k)]], edit_section(k))
   })
-  observeEvent(input$to_match, nav_select("tabs", "match"))
-  observeEvent(input$to_profile, nav_select("tabs", "profile"))
+  observeEvent(input$to_match, go_to("match"))
+  observeEvent(input$to_profile, go_to("profile"))
 
   # The eligibility list renders on its own: adding a restriction re-renders only the list,
   # keeps the ticks already set and ticks the new item; the rest of the profile keeps its edits.
@@ -618,7 +639,7 @@ server <- function(input, output, session) {
     with_side(title = "Confirmed profile", side = "match_side", left = div(
       conditionalPanel("output.pstep != 'done'", card(card_header("Confirm the profile first"), card_body(
         p("Trials are ranked against your confirmed profile. ", textOutput("match_wait", inline = TRUE)),
-        div(actionButton("to_profile", "Back to the profile", class = "btn-primary"))))),
+        div(actionButton("to_profile", "Confirm the profile", class = "btn-primary"))))),
       conditionalPanel("output.pstep == 'done'", card(card_header("Choose the trials to compare with your plan"), card_body(
         p("The app searches ClinicalTrials.gov for the trials of the condition group, code ranks them by how well they fit your plan, and the matcher reads only the closest ones. You set the condition group, the years and how many to read. No model is called until you press the button at the bottom."),
         div(uiOutput("match_funnel"), uiOutput("match_note")),
@@ -751,7 +772,7 @@ server <- function(input, output, session) {
     st$profile_confirmations <- rv$pr$questions
     rv$state <- st; rv$adv <- NULL
     rv$cost <- run_cost(before)
-    nav_select("tabs", "dossier")
+    go_to("dossier")
     nq <- nrow(st$questions %||% data.frame())
     if (nq) showNotification(sprintf("%d question%s for you on the Questions tab.", nq, if (nq == 1) "" else "s"), type = "warning", duration = 8)
   })
@@ -986,8 +1007,8 @@ server <- function(input, output, session) {
     q <- st$questions
     tagList(
       card(card_header("Questions the models could not settle"),
-        card_body(if (is.null(q)) p("No open questions.") else tagList(
-          p(class = "muted", sprintf("At most %d questions, about the %d precedents shown first, most similar first. Your answer replaces the model's reading and is logged.",
+        card_body(if (is.null(q)) tagList(p("No open questions."), div(actionButton("to_whatif", "Continue to What-if", class = "btn-primary"))) else tagList(
+          p(class = "muted", sprintf("At most %d questions, about the %d precedents shown first, most similar first. Your answer replaces the model's reading and is logged. A question left at Not yet stays open.",
                                      PRECEDENT$consult_cap, PRECEDENT$dossier_show)),
           lapply(seq_len(nrow(q)), function(i) {
             r <- q[i, ]; t <- st$result$trials[st$result$trials$nct == r$nct, ]
@@ -1003,7 +1024,7 @@ server <- function(input, output, session) {
                                c("Not yet" = "skip", "Keep" = "keep", setNames(names(LABEL_ANSWERS), LABEL_ANSWERS)), selected = "skip", width = "100%"),
               textInput(paste0("qn_", r$id), "Note (optional, logged)", width = "100%"))
           }),
-          actionButton("qa_save", "Save answers and update the dossier", class = "btn-primary")))),
+          actionButton("qa_save", "Save answers and continue to What-if", class = "btn-primary")))),
       card(card_header("Answers so far"),
            card_body(if (is.null(st$consult_log)) p(class = "muted", "None yet.") else tableOutput("consult_tbl"),
            if (!is.null(st$profile_confirmations) && nrow(st$profile_confirmations))
@@ -1020,7 +1041,11 @@ server <- function(input, output, session) {
     }
     if (!n_ans) { showNotification("Choose an answer, or Keep, for at least one question.", type = "warning"); return() }
     set_state(st, sprintf("%d answer%s saved", n_ans, if (n_ans == 1) "" else "s"))
+    left <- NROW(rv$state$questions)
+    if (left) showNotification(sprintf("%d question%s still open on the Questions tab.", left, if (left == 1) " is" else "s are"), duration = 8)
+    go_to("whatif")
   })
+  observeEvent(input$to_whatif, go_to("whatif"))
   output$consult_tbl <- renderTable(rv$state$consult_log[, c("stage", "nct", "attr", "before", "answer", "note")])
 
   # ---- 6 what-if ---------------------------------------------------------------------
