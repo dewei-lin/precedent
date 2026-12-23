@@ -25,7 +25,7 @@ Three ways to use the app:
 |---|---|---|
 | **Open the example dossier** (Start, then the fourth choice) | None | A finished dossier of the example lung cancer plan, built on the default models, with the advisor's checked suggestions |
 | **Mock mode**: set `PRECEDENT_LLM=mock` before starting R | None | Every screen with synthetic readings, for trying the workflow |
-| **Live**: upload or type a synopsis or protocol, or start from a registered trial | About $1.25 to $1.45 per dossier of 20 trials on the default models | A new dossier. The cost estimate is shown before the run and the cost after it |
+| **Live**: upload or type a synopsis or protocol, or start from a registered trial | About $1.30 to $1.45 per dossier of 20 trials on the default models | A new dossier. The cost estimate is shown before the run and the cost after it |
 
 Uploads may be PDF (with a text layer), Word (.docx), text (.txt) or Markdown (.md), up to 30 MB. The text goes into the plan box to be checked before any model reads it; tables in a Word file become one line per row with the cells joined by " | ". Scanned PDFs, legacy Word (.doc), RTF and OpenDocument files are refused with a message. An NCT number written in the plan keeps that trial out of its own precedents.
 
@@ -63,7 +63,9 @@ Every stage has a *Back* button at the top, which stays in view while the page s
 3. **Match**: which trials are compared with the plan. The page opens only when the profile is confirmed, because code ranks the trials against the confirmed profile, which stays on the right. The app then searches ClinicalTrials.gov for the condition group ([The search](#the-search)). A row of counts shows how the group narrows: trials in the group, those with a closed four-year window and a known status, those that started in the era, and the trials ranked closest, for the matcher to read (20 by default). The condition group comes first, since the group follows from the plan's tumour; when none of the proposed terms fits, another condition can be searched. The precedent era then keeps the trials of the group that started in the chosen years (default 2008 to the last year whose four-year window has closed, now 2022). A chart shows the group by start year, the era, one dot for each trial the matcher will read, and the years still inside the window. The page follows its controls at no cost; the base rate uses the same years. Before 2008 the registry's failure share is far lower (about 3% for starts up to 2004 against about 10% from 2008 on), which is why the default starts there. A note appears when an open dossier was built from a different selection. *Match and build the dossier* starts the model calls.
 4. **Dossier**: one panel with the trial counts (condition group, closed window, read, close) and the evidence tier; a pie of how the close precedents ended (a stop is dated by its primary completion date, never later than the record's last update; a recruitment stop after the four-year window and a trial still open after it are shown apart, since neither counts as a failure); the precedents ranked by weight, with the outcome and its reason, the similarity levels as coloured pills (light blue same, yellow adjacent, pink different), purpose and design. A click on a row opens a pop-up with the matcher's readings and quotes, the stated reason, the registry details and overrides. An override or exclusion reruns the pooling, and once the advisor has been asked, the advisor's gate too: code calls it again only when the green contrasts (below) changed, and withdraws its suggestions when none is left. Downloads: a printable HTML report, the dossier table (CSV), the data dictionary and every reading and number (JSON). Missing registry values read "not available". The pooled forecast is not shown on this screen; it stays in the report and the JSON.
 5. **Questions**: ratings and stop labels the models could not settle, put to the user; every answer is logged and reruns the pooling, and the advisor's gate once it has been asked. Saving the answers opens What-if; a question left at *Not yet* stays open.
-6. **What-if**: contrasts between close precedents that kept a feature of the plan and those that changed it. A contrast is read when both sides are at least indicative; its difference is green when the precedents that made the change failed to recruit less often, red when more often. Thin contrasts are listed in one line. The advisor, an LLM with its own skill and a memory of the session (its earlier runs, the overrides and the answers), is called only for green contrasts, one call of about $0.08; with no green contrast there is no button and no call, and when the green contrasts are unchanged since its last run its advice stands without a call. Every suggestion must cite a green contrast; guidance and stop reasons can add to it but cannot carry it. The app shows no change the precedents do not favour.
+6. **What-if**: contrasts between close precedents that kept a feature of the plan and those that changed it. A row shows what went into the contrast: what the plan has, the restriction or cut-off that splits the trials, and the failures and trials on each side. A fold-out lists every trial with the value or passage that placed it, the number of trials on neither side, and the number on each side with an industry sponsor, which the contrast does not adjust for. Site numbers are split at 2, 10 and 30, so a plan with 6 sites compares trials with 2 to 9 sites against trials with 10 or more. A restriction counts as on record or not, whatever its limit. A contrast is read when both sides are at least indicative; its difference is green when the precedents that made the change failed to recruit less often, red when more often. Thin contrasts are listed in one line.
+
+   The advisor, an LLM with its own skill and a memory of the session (its earlier runs, the overrides and the answers), is called only for green contrasts, one call of about $0.12; with no green contrast there is no button and no call, and when the green contrasts are unchanged since its last run its advice stands without a call. Every suggestion must cite a green contrast; guidance and stop reasons can add to it but cannot carry it. A suggestion states the change in the terms of the contrast, two to four steps, the reason and the cost to weigh, beside the numbers from code. The advisor names no target of its own, such as an exact number of sites, because the contrast supports the cut-off and nothing finer. A limit or threshold did not enter the contrast, so it comes with its source: a trial's record or published guidance. The app shows no change the precedents do not favour.
 
 The last tab, **About**, says how Precedent works, which directions a later benchmark could take, what its known limits are and how to read its wording.
 
@@ -79,20 +81,20 @@ Every agent starts on **Claude Opus 5.5** at medium effort. The instructions of 
 | matcher | Claude Opus 5.5 | medium | Rates each candidate against the plan (draft 4.2) |
 | labeller | Claude Sonnet 5.5 | low | Reads why each stopped precedent stopped (draft 2.4) |
 | adjudicator | Claude Opus 5.5 | medium | Second reader: settles doubtful stop labels (draft 2.5) |
-| advisor | Claude Sonnet 5.5 | medium | What-if suggestions on green contrasts, with session memory (draft 3.3) |
+| advisor | Claude Sonnet 5.5 | medium | Changes with steps from green contrasts, with session memory (draft 3.4) |
 
 *Change models*, on the Plan, Match and What-if pages, puts any step on Claude Opus 5.5, on Claude Opus 5.6 or on its tested model. The choice holds for the session and applies from the next call, and the dossier records the model of every step. Estimated costs:
 
 | Plan text | | Opus 5.5 (default) | Tested models | Opus 5.6 |
 |---|---|---|---|---|
 | Synopsis of 142 words | Reading the plan | $0.14 | $0.03 | $0.14 |
-| | Dossier of 20 trials | $1.24 | $1.07 | $1.20 |
+| | Dossier of 20 trials | $1.28 | $1.09 | $1.24 |
 | Registry record of 2,374 words | Reading the plan | $0.31 | $0.06 | $0.31 |
-| | Dossier of 20 trials | $1.42 | $1.10 | $1.37 |
+| | Dossier of 20 trials | $1.46 | $1.11 | $1.41 |
 
 What to know about the choice:
 
-- What was measured on the development pairs holds for the tested models only. On Claude Opus 5.5 the profiler, the verifier, the sponsor match and the advisor have been run on the example plan only, which was built live on 2026-12-22 for $1.24. Claude Opus 5.6 has not been run on the development pairs.
+- What was measured on the development pairs holds for the tested models only. On Claude Opus 5.5 the profiler, the verifier, the sponsor match and the advisor have been run on the example plan only, which was built live on 2026-12-22 for $1.24. The advisor was then given new instructions (draft 3.4) and run three times on the same dossier, about $0.12 each; the example shows the last run. Claude Opus 5.6 has not been run on the development pairs.
 - With one model for every step, the verifier checks a profile written by its own model, and the adjudicator rereads its own model's labels. The two may share mistakes, so read the profile with care before you confirm it.
 - Requests to either Opus model turn on Anthropic's server-side fallback: when the model's safety filter declines a request, another Claude model answers it.
 - Anthropic serves Claude Opus 5.6 only to API accounts with 30-day data retention.
@@ -107,7 +109,7 @@ The agents that check another agent's work carry notes on common mistakes, seen 
 
 | Command (from the project folder) | Claude API calls | What it checks |
 |---|---|---|
-| `Rscript tests/testthat.R` | None | Unit tests (479 checks), without a connection: the online search on a small registry held in memory, the example dossier against its plan, the choice of models and its costs, readable categories and sponsor groups, the text taken from a registry record, the precedent era, the skill files against the agents' instructions, pooling, ranking and biomarker polarity, profile questions, evidence tier, missing outcomes, target view, advisor checks, the advisor's gate and memory, look-back, text from uploaded documents, outcome groups, stop dating |
+| `Rscript tests/testthat.R` | None | Unit tests (554 checks), without a connection: the online search on a small registry held in memory, the example dossier against its plan, the choice of models and its costs, readable categories and sponsor groups, the text taken from a registry record, the precedent era, the skill files against the agents' instructions, pooling, ranking and biomarker polarity, profile questions, evidence tier, missing outcomes, target view, what goes into a contrast, the source of every number in the advice, the advisor's gate and memory, look-back, text from uploaded documents, outcome groups, stop dating |
 | `Rscript scripts/app_test.R` | None | Clicks through every screen in mock mode, with real searches on ClinicalTrials.gov: the start menu and an upload, the condition group (another condition searched, a lost connection reported and recovered), the choice of models, a form left untouched (nothing may be marked edited), the way back from every stage, the jump to What-if after saved answers, the advisor's gate (not called, kept without a request, called on green contrasts only), the example dossier and its outcome groups, the report, and two more fictional plans kept as test fixtures (the rare tumour must come out *too few*; in the supportive-care plan the purpose must move trials of other purposes up the ranking) |
 | `Rscript scripts/app_test.R --cheap` | About $0.02 | The same with live calls, every agent on Haiku |
 | `Rscript scripts/app_test.R --live` | About $1.30 | One dossier on the default models; scripted answers go to the test log |
@@ -118,7 +120,7 @@ For repeated test runs, set `PRECEDENT_SEARCH_CACHE` to a folder: the registry's
 
 - `app.R`: the screens.
 - `R/plan_input.R`: text from uploaded PDF, Word, text and Markdown files; word count and the cost of reading a plan.
-- `R/display.R`: outcome and reason labels, the outcome pie, similarity-level pills, read badges and weight bars, shared by the app and the report.
+- `R/display.R`: outcome and reason labels, the outcome pie, similarity-level pills, read badges and weight bars, the What-if table and the suggestion cards, shared by the app and the report.
 - `R/landing.R`: the workflow diagram of the landing page.
 - `R/config.R`: default and tested model of each agent, run sizes, prices, evidence-tier widths.
 - `R/models.R`: the choice of models, the names of the steps and the cost of a run on the chosen models.
@@ -127,12 +129,12 @@ For repeated test runs, set `PRECEDENT_SEARCH_CACHE` to a folder: the registry's
 - `R/registry.R`: the trials found, as the rest of the code reads them: cancer scope, stop labels, sponsor types and counts, competing trials.
 - `R/labels.R`: keyword rule for stop reasons, stop dates (primary completion date, capped at the last update) and outcomes in the four-year window.
 - `R/claude.R`: Claude API over httr2 with structured output, retries, the settings the Opus models need, prompt caching, a disk cache of every reading, a usage log and the Message Batches API.
-- `R/agents_onc.R`, `R/agents_onc_v4.R`: instructions and schemas of the oncology agents (profiler and verifier 3.4, matcher 4.2, adjudicator 2.5, advisor 3.3; `DRAFTS` names those the app sends), the earlier drafts, and the mock readings.
+- `R/agents_onc.R`, `R/agents_onc_v4.R`: instructions and schemas of the oncology agents (profiler and verifier 3.4, matcher 4.2, adjudicator 2.5, advisor 3.4; `DRAFTS` names those the app sends), the earlier drafts, and the mock readings.
 - `R/agents_notes.R`: the notes on common mistakes for the agents that check others, with where each mistake was seen.
 - `R/ranking.R`: key-attribute ranking of candidates.
 - `R/dossier.R`: the dossier pipeline, plans from NCT numbers, the look-back, questions for the user, the wording of the categories and the sponsor groups.
 - `R/pooling.R`, `R/forecast.R`: similarity weights and the reference-class estimator of the background forecast, with the failure counts of all phase II cancer trials as constants.
-- `R/whatif.R`: contrasts and their colour (green, red, thin), the advisor's gate, memory and code checks.
+- `R/whatif.R`: contrasts with what went into them and their colour (green, red, thin), the published guidance, the advisor's gate, memory and code checks.
 - `R/era.R`: the precedent era (start-year range), counts per start year and the era chart.
 - `R/report.R`: the printable HTML report.
 - `skills/`: each agent as an Agent Skill (its instructions verbatim, its output schema and an example request), written from the code by `scripts/export_skills.R` (`R/skills.R` names the sources). See `skills/README.md`.

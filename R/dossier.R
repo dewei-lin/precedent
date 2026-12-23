@@ -2,7 +2,7 @@
 #   plan text -> profiler and verifier -> questions for the user -> trials of the condition group from
 #   ClinicalTrials.gov (R/search.R) -> candidates (key-attribute ranking, R/ranking.R) -> matcher on target view 3 (drafts in use: DRAFTS, R/agents_onc_v4.R)
 #   -> stop labels (labeller 2.4 workflow) -> dossier with the evidence tier, the pooled forecast in the background
-#   -> questions for the user -> advisor draft 3.3 (what-if).
+#   -> questions for the user -> advisor draft 3.4 (what-if).
 # Models read and explain; code computes every number and checks every quote.
 # Consult rule (user, 2026-12-19): when a profile entry, a match or a stop label is not
 # settled with confidence, the user is asked, and every answer is logged.
@@ -261,7 +261,7 @@ run_dossier <- function(reg, profile, group_id, synopsis = "", n_candidates = 20
   state <- list(
     meta = list(product = "Precedent", version = PRECEDENT$version, scope = "phase II oncology dossier",
                 agents = agents, prompts = c(vapply(drafts[c("profiler", "verifier", "matcher")], `[[`, "", "version"), target_view = "3", labeller = "2.4",
-                                             adjudicator = drafts$adjudicator$version, advisor = "3.3"),
+                                             adjudicator = drafts$adjudicator$version, advisor = SKILLS[["precedent-advisor"]]$version),
                 llm_mode = PRECEDENT$llm_mode, as_of = as.character(reg$as_of), registry_timestamp = reg$meta[["data_timestamp"]],
                 created = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), n_reads = n_reads, n_candidates = n_candidates,
                 start_years = start_years, search = reg$search,
@@ -455,10 +455,28 @@ advisor_precedents <- function(state) {
   t
 }
 
-dossier_target <- function(state) list(elig_cats = profile_elig_categories(state$profile), masked = state$plan$masked,
-  comparator = state$plan$comparator, sites = state$plan$sites, regions = state$plan$regions)
+# The plan's restrictions in the words of the profile, by category.
+profile_elig_text <- function(p) {
+  it <- p$eligibility$items %||% list()
+  vapply(split(vapply(it, function(i) .s(i$criterion), ""), vapply(it, function(i) .s(i$category), "")), paste, "", collapse = "; ")
+}
+dossier_target <- function(state) list(elig_cats = profile_elig_categories(state$profile), elig_text = profile_elig_text(state$profile),
+  masked = state$plan$masked, comparator = state$plan$comparator, sites = state$plan$sites, regions = state$plan$regions)
 
 dossier_contrasts <- function(state) whatif_contrasts(close_precedents(state$result$trials), dossier_target(state))
+
+# What the advisor reads beside the counts: for a restriction, the passage each precedent on the
+# planned side has on record, closest first. `texts` are the records, where code looks up what
+# the advisor quotes.
+contrast_passages <- function(state, r) {
+  if (!r$field %in% profile_elig_categories(state$profile)) return(NULL)
+  t <- state$result$trials; n <- strsplit(r$planned_ncts, ";", fixed = TRUE)[[1]]
+  restriction_passages(state$readings, r$field, n[order(-t$weight[match(n, t$nct)])], state$texts)
+}
+advisor_evidence <- function(state, ctr) {
+  if (is.null(ctr)) return(NULL)
+  list(passages = setNames(lapply(seq_len(nrow(ctr)), function(i) contrast_passages(state, ctr[i, ])), ctr$id), texts = state$texts)
+}
 
 # Code decides whether the advisor is called (user decision 2026-12-20). It is called only when
 # a contrast is at least indicative on both sides and favours a change to a changeable field, and
@@ -472,16 +490,17 @@ run_dossier_advisor <- function(state, prev = NULL, agents = PRECEDENT$agents) {
   ok <- advisable_contrasts(ctr, intersect(modifiable_fields(), plan_fields))
   res <- list(contrasts = ctr, advisable = ok, key = contrast_key(ok), cost = 0)
   if (is.null(ok)) return(c(res, list(status = "not_called", out = NULL, check = NULL, table = NULL)))
+  ev <- advisor_evidence(state, ok)
   if (!is.null(prev$out) && identical(prev$key, res$key)) {
-    chk <- check_advisor(prev$out, state$synopsis, prec, ok, plan_fields)
+    chk <- check_advisor(prev$out, state$synopsis, prec, ok, plan_fields, ev)
     return(c(res, list(status = "kept", out = prev$out, check = chk, table = render_advisor(chk, ok))))
   }
   inp <- advisor_input(profile_text_v3(state$profile), plan_fields, prec, ok, state$evidence$overall,
                        state$evidence$breakdown %||% data.frame(outcome = "No close precedents", share = NA, trials = 0),
-                       memory = advisor_memory_text(state), guidance_fields = ok$field)
+                       memory = advisor_memory_text(state), guidance_fields = ok$field, evidence = ev)
   a <- agents$advisor
   out <- run_advisor(inp, plan_fields, ok, model = a$model, effort = a$effort)
-  chk <- check_advisor(out, state$synopsis, prec, ok, plan_fields)
+  chk <- check_advisor(out, state$synopsis, prec, ok, plan_fields, ev)
   c(res, list(status = "called", out = out, check = chk, table = render_advisor(chk, ok)))
 }
 

@@ -9,6 +9,16 @@
 .dpill-better{background:#e2f4e8;border-color:#a9dcb9;color:#1b6b38}.dpill-worse{background:#fde4e2;border-color:#f3b4ae;color:#a8231a}
 .dpill-same,.dpill-thin{background:#eef1f4;border-color:#d5dbe2;color:#4d5b69}
 tr.ct-better td{background:#f4fbf6}tr.ct-worse td{background:#fdf6f5}
+.ct td{vertical-align:top}.ct tbody{border-top:0}.ct tr:has(+tr.ct-more) td{border-bottom:0}.ct tr.ct-more td{padding-top:0;border-bottom:1px solid #cfdbe6}.ct-is{margin-top:3px}
+.ct-in summary{cursor:pointer;color:#1d5f9e;font-size:.82rem}.ct-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 24px;margin-top:6px}
+.ct-side{font-weight:600;color:#10243a}.ct-cols ul{margin:3px 0 8px;padding-left:18px}.ct-cols li{margin-bottom:2px;overflow-wrap:anywhere}.ct-end{color:#5b6876}.ct-fail .ct-end{color:#a8231a;font-weight:600}
+.sg{border:1px solid #dbe6ef;border-radius:8px;margin:10px 0 14px;overflow:hidden;font-size:.88rem;line-height:1.45;break-inside:avoid}
+.sg-h{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;background:#f4f9fd;border-bottom:1px solid #dbe6ef}.sg-t{font-weight:600;font-size:.98rem;color:#10243a}
+.sg-n{flex:0 0 auto;width:24px;height:24px;line-height:24px;border-radius:50%;background:#1d76c2;color:#fff;text-align:center;font-weight:600;font-size:.82rem;margin-top:2px}
+.sg-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px 28px;padding:10px 14px}.sg-b ol{margin:2px 0 8px;padding-left:20px}.sg-b li{margin-bottom:4px}.sg-b p{margin:0 0 8px}
+.sg-k{font-weight:600;color:#10243a}.sg-fact{display:grid;grid-template-columns:118px 1fr;gap:10px;padding:4px 0;border-bottom:1px solid #eef2f6}.sg-fact:last-child{border-bottom:0}.sg-l{color:#5b6876}
+.sg-ok{color:#1b6b38}.sg-bad{color:#a8231a;font-weight:600}
+@media print{.ct-in::details-content{content-visibility:visible;height:auto}.ct-in summary{list-style:none}}
 .po-m{line-height:1.35}.po-m+.po-m{margin-top:6px}.po-tf{font-size:.78rem;color:#5b6b7c;line-height:1.3;margin-top:1px}.po-more{font-size:.78rem;color:#5b6b7c;margin-top:4px}
 .lv{display:inline-block;min-width:70px;padding:1px 10px;border-radius:999px;font-size:.78rem;font-weight:500;text-align:center;white-space:nowrap;line-height:1.6;border:1px solid}
 .lv-same{background:#e3f0fb;border-color:#b9d7f0;color:#1d5f9e}.lv-adjacent{background:#fdf1d8;border-color:#efd39a;color:#934900}
@@ -576,77 +586,545 @@ NCT04606771 A Study Comparing Savolitinib Plus Osimertinib vs Savolitini</title>
   <p class="muted">Levels from the matcher (claude-opus-5-5); ? marks a judgment call; * marks a level the user set. A blue left edge marks a close precedent (same or adjacent on tumour and line), counted in the evidence tier. Weight: similarity to the plan over every attribute (tumour and setting, line, biomarker, eligibility and design), relative to the most similar precedent (1.00); higher is more similar. A precedent is close when it is same or adjacent on tumour and line alone, so a trial that differs on line can still carry a high weight. Condition group: 2346 trials, 818 with a closed window and known status.</p>
   <h2>Questions answered and overrides</h2>
   <p class="muted">None.</p>
-  <h2>What-if suggestions</h2>
-  <p class="muted">The advisor is an LLM with its own skill and a memory of the session. Code calls it only for contrasts between close precedents in which both sides are at least indicative and the precedents that made the change failed to recruit less often; it shows no change the precedents do not favour.</p>
-  <p>The close precedents give indicative evidence, and every listed contrast has a difference interval that includes no difference, so all suggestions are suggestive only. Recruitment failures among precedents gave no detailed reason beyond slow or poor accrual. That makes eligibility and site count plausible but unproven levers. Relaxing the creatinine clearance and HIV exclusions, both backed by published guidance, is the better-supported option. Adding sites rests on the weakest contrast. Efficacy stops are context only.</p>
-  <table>
+  <h2>What-if: close precedents that share a feature of the plan against those that differ</h2>
+  <table class="table table-sm small ct">
     <thead>
       <tr>
-        <th>Field</th>
         <th>Change</th>
-        <th>Support</th>
-        <th>Precedents (code)</th>
-        <th>Guidance</th>
-        <th>Rationale</th>
-        <th>Cost to weigh</th>
-        <th>Code checks</th>
+        <th>Failure share as planned</th>
+        <th>Failure share with the change</th>
+        <th>Difference, change minus as planned</th>
+        <th>Tier</th>
       </tr>
     </thead>
     <tbody>
-      <tr>
-        <td>organ function</td>
-        <td>Lower the creatinine clearance threshold, for example toward the more liberal levels in published guidance, unless ZX-101 is mainly cleared by the kidney.</td>
-        <td>Suggestive: the contrast favours the change, but its interval includes no difference</td>
-        <td><span class="dpill dpill-better">18 points fewer failures</span><br>as planned 18% [4%, 47%] (11 trials) against changed 0% [0%, 24%] (9 trials); tier indicative</td>
-        <td>FDA, Cancer Clinical Trial Eligibility Criteria: Patients with Organ Dysfunction or Prior or Concurrent Malignancies, final guidance, July 2020; FDA, Laboratory Values, final guidance, July 2026; Kim et al. 2017</td>
-        <td>Close precedents without an organ function restriction failed to recruit less often than those with one. Both precedents that stopped for slow or poor accrual carried an organ function restriction. The cited guidance recommends liberal creatinine clearance criteria unless the drug is renally cleared. The interval includes no difference, and these trials differ on other features too.</td>
-        <td>If ZX-101 or its metabolites are renally cleared, or the drug is nephrotoxic, reduced clearance could raise exposure and toxicity. The team may then need dose adjustment or added renal safety monitoring. Pharmacokinetic data should decide the threshold.</td>
-        <td><span class="pass">passed</span></td>
+      <tr class="ct-better">
+        <td>
+          <strong>Relax or drop the organ function restriction</strong>
+          <div class="muted">Your plan: Excluded if creatinine clearance is below 60 mL/min</div>
+        </td>
+        <td>
+          18% (2 of 11 trials)
+          <div class="muted">95% interval 4% to 47%</div>
+          <div class="ct-is">trials with a restriction on kidney, liver, heart or marrow function on record</div>
+        </td>
+        <td>
+          0% (0 of 9 trials)
+          <div class="muted">95% interval 0% to 24%</div>
+          <div class="ct-is">trials with none of this kind on record</div>
+        </td>
+        <td>
+          <span class="dpill dpill-better">18 points fewer failures</span>
+          <div class="muted">95% interval -41 to +10 points</div>
+        </td>
+        <td>indicative</td>
       </tr>
-      <tr>
-        <td>infection</td>
-        <td>Allow people with HIV whose infection is well controlled on antiretroviral therapy, with stated thresholds for CD4 count and viral load, instead of excluding any known HIV infection.</td>
-        <td>Suggestive: the contrast favours the change, but its interval includes no difference</td>
-        <td><span class="dpill dpill-better">14 points fewer failures</span><br>as planned 14% [3%, 38%] (14 trials) against changed 0% [0%, 33%] (6 trials); tier indicative</td>
-        <td>FDA, Cancer Clinical Trial Eligibility Criteria: Patients with HIV, Hepatitis B Virus, or Hepatitis C Virus Infections, final guidance, July 2020; Kim et al. 2017</td>
-        <td>Close precedents without an infection restriction failed to recruit less often than those with one. Both accrual-failure precedents excluded on infection. The cited guidance recommends including healthy people with HIV at low risk of AIDS-related outcomes. The interval includes no difference, so this is an association only.</td>
-        <td>The team must check drug-drug interactions between ZX-101 and antiretroviral regimens, for example through CYP metabolism. It must also consider any immunologic mechanism of ZX-101 that could interact with HIV. Monitoring of viral load and CD4 count may be needed.</td>
-        <td><span class="pass">passed</span></td>
+      <tr class="ct-more ct-better">
+        <td colspan="5">
+          <details class="ct-in">
+            <summary>What went in: the trials on each side</summary>
+            <div class="ct-cols">
+              <div>
+                <div class="ct-side">As planned: trials with a restriction on kidney, liver, heart or marrow function on record</div>
+                <ul>
+                  <li class="ct-fail"><a href="https://clinicaltrials.gov/study/NCT05477615" target="_blank">NCT05477615</a>: Neutrophils &lt; 1.0 x 109/L vi. Platelets &lt; 100 x 109/L. <span class="ct-end">Failed to recruit</span></li>
+                  <li class="ct-fail"><a href="https://clinicaltrials.gov/study/NCT00749567" target="_blank">NCT00749567</a>: adequate renal function (serum creatinine &lt;1.5 times the upper normal limit). <span class="ct-end">Failed to recruit</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02823990" target="_blank">NCT02823990</a>: Glomerular Filtration Rate &gt;= 60 mL/min. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01948141" target="_blank">NCT01948141</a>: Calculated or measured creatinine clearance &gt;= 45 mL/min. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01702844" target="_blank">NCT01702844</a>: Absolute neutrophil count greater than or equal to 1500 cells/mm3. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02047344" target="_blank">NCT02047344</a>: Bilirubin and creatinine less than 2 × upper limit of normal (ULN) for the institution. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01620190" target="_blank">NCT01620190</a>: Absolute neutrophil count &gt;= 1,500/uL. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01922583" target="_blank">NCT01922583</a>: Absolute neutrophil count (ANC) &gt;=1500/uL. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02625168" target="_blank">NCT02625168</a>: Adequate renal function (with estimated creatinine clearance &gt;=50ml/min as determined by Cockcroft-Gault formula). <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01529112" target="_blank">NCT01529112</a>: Participants must have adequate bone marrow function as evidenced by absolute neutrophil count (ANC) greater than or equal to 1.5 x 109/L, hemoglobin greater than or equal to 9.0 g/dL, and platelet count greater than or equal to 100 x 109/L. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01138163" target="_blank">NCT01138163</a>: PT/INR ≤ 1.5 × ULN; aPTT time ≤ 1.5 × ULN. <span class="ct-end">Completed</span></li>
+                </ul>
+              </div>
+              <div>
+                <div class="ct-side">With the change: trials with none of this kind on record</div>
+                <ul>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03083808" target="_blank">NCT03083808</a>: none on record. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03242915" target="_blank">NCT03242915</a>: none on record. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03647488" target="_blank">NCT03647488</a>: none on record. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02454842" target="_blank">NCT02454842</a>: none on record. <span class="ct-end">Stopped, not for recruitment</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT04606771" target="_blank">NCT04606771</a>: none on record. <span class="ct-end">Open at end of window</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT04681131" target="_blank">NCT04681131</a>: none on record. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03940703" target="_blank">NCT03940703</a>: none on record. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02093962" target="_blank">NCT02093962</a>: none on record. <span class="ct-end">Stopped, not for recruitment</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02450539" target="_blank">NCT02450539</a>: none on record. <span class="ct-end">Completed</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="muted">Not adjusted for: industry sponsor in 3 of 11 as planned, in 7 of 9 with the change.</div>
+          </details>
+        </td>
       </tr>
-      <tr>
-        <td>sites</td>
-        <td>Consider adding sites beyond the planned 6, or keep backup sites ready to open if stage 1 accrual is slow.</td>
-        <td>Suggestive: the contrast favours the change, but its interval includes no difference</td>
-        <td><span class="dpill dpill-better">3 points fewer failures</span><br>as planned 12% [1%, 45%] (8 trials) against changed 9% [1%, 35%] (11 trials); tier indicative</td>
-        <td></td>
-        <td>Close precedents with more sites failed to recruit slightly less often. The difference is small and its interval is wide around no difference, so this is the weakest signal. Both accrual-failure precedents cited only slow or poor accrual, which is consistent with, but does not establish, a site-capacity problem.</td>
-        <td>More sites add cost, contracting and start-up time and coordination work for an academic sponsor. They can also make biopsy handling and response assessment less consistent. The evidence alone does not justify this cost.</td>
-        <td><span class="pass">passed</span></td>
+    </tbody>
+    <tbody>
+      <tr class="ct-better">
+        <td>
+          <strong>Relax or drop the infection restriction</strong>
+          <div class="muted">Your plan: Excluded if known HIV infection</div>
+        </td>
+        <td>
+          14% (2 of 14 trials)
+          <div class="muted">95% interval 3% to 38%</div>
+          <div class="ct-is">trials with a restriction on HIV, hepatitis or active infection on record</div>
+        </td>
+        <td>
+          0% (0 of 6 trials)
+          <div class="muted">95% interval 0% to 33%</div>
+          <div class="ct-is">trials with none of this kind on record</div>
+        </td>
+        <td>
+          <span class="dpill dpill-better">14 points fewer failures</span>
+          <div class="muted">95% interval -35 to +16 points</div>
+        </td>
+        <td>indicative</td>
+      </tr>
+      <tr class="ct-more ct-better">
+        <td colspan="5">
+          <details class="ct-in">
+            <summary>What went in: the trials on each side</summary>
+            <div class="ct-cols">
+              <div>
+                <div class="ct-side">As planned: trials with a restriction on HIV, hepatitis or active infection on record</div>
+                <ul>
+                  <li class="ct-fail"><a href="https://clinicaltrials.gov/study/NCT05477615" target="_blank">NCT05477615</a>: Known human immunodeficiency virus (HIV) infection. <span class="ct-end">Failed to recruit</span></li>
+                  <li class="ct-fail"><a href="https://clinicaltrials.gov/study/NCT00749567" target="_blank">NCT00749567</a>: Active infection. <span class="ct-end">Failed to recruit</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02823990" target="_blank">NCT02823990</a>: Positive serology for human immunodeficiency virus (HIV) or hepatitis C virus (HCV). <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03083808" target="_blank">NCT03083808</a>: Known history of human immunodeficiency virus (HIV) infection or chronic hepatitis B or C. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03242915" target="_blank">NCT03242915</a>: Has a known history of Human Immunodeficiency Virus (HIV) (HIV 1/2 antibodies). <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01948141" target="_blank">NCT01948141</a>: Human immunodeficiency virus (HIV)-positive patients receiving combination anti-retroviral therapy are excluded because of possible pharmacokinetic interactions with oral investigational agents. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01702844" target="_blank">NCT01702844</a>: ongoing or active infection requiring IV antibiotics. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02047344" target="_blank">NCT02047344</a>: Patients with known human immunodeficiency virus, active hepatitis B or active hepatitis C. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02454842" target="_blank">NCT02454842</a>: clinically significant active infection (e.g., tuberculosis, viral hepatitis, human immunodeficiency virus [HIV]). <span class="ct-end">Stopped, not for recruitment</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01922583" target="_blank">NCT01922583</a>: Active hepatitis B or C; positive HIV test result. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT04606771" target="_blank">NCT04606771</a>: Active HBV (positive HBsAg result) or HCV. <span class="ct-end">Open at end of window</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01529112" target="_blank">NCT01529112</a>: Known positive human immunodeficiency virus (HIV), known hepatitis B surface antigen, or hepatitis C positive. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT04681131" target="_blank">NCT04681131</a>: Patients must not have known human immunodeficiency virus (HIV) infection, active hepatitis B and/or hepatitis C. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02093962" target="_blank">NCT02093962</a>: Clinically significant active infection (e.g. tuberculosis, viral hepatitis, HIV). <span class="ct-end">Stopped, not for recruitment</span></li>
+                </ul>
+              </div>
+              <div>
+                <div class="ct-side">With the change: trials with none of this kind on record</div>
+                <ul>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03647488" target="_blank">NCT03647488</a>: none on record. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01620190" target="_blank">NCT01620190</a>: none on record. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02625168" target="_blank">NCT02625168</a>: none on record. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03940703" target="_blank">NCT03940703</a>: none on record. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01138163" target="_blank">NCT01138163</a>: none on record. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02450539" target="_blank">NCT02450539</a>: none on record. <span class="ct-end">Completed</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="muted">Not adjusted for: industry sponsor in 6 of 14 as planned, in 4 of 6 with the change.</div>
+          </details>
+        </td>
+      </tr>
+    </tbody>
+    <tbody>
+      <tr class="ct-better">
+        <td>
+          <strong>More sites (10 or more)</strong>
+          <div class="muted">Your plan: 6 sites</div>
+        </td>
+        <td>
+          12% (1 of 8 trials)
+          <div class="muted">95% interval 1% to 45%</div>
+          <div class="ct-is">
+            trials with 2 to 9 sites
+            <div class="muted">2 to 8 sites, median 5.5</div>
+          </div>
+        </td>
+        <td>
+          9% (1 of 11 trials)
+          <div class="muted">95% interval 1% to 35%</div>
+          <div class="ct-is">
+            trials with 10 or more sites
+            <div class="muted">10 to 179 sites, median 50</div>
+          </div>
+        </td>
+        <td>
+          <span class="dpill dpill-better">3 points fewer failures</span>
+          <div class="muted">95% interval -33 to +25 points</div>
+        </td>
+        <td>indicative</td>
+      </tr>
+      <tr class="ct-more ct-better">
+        <td colspan="5">
+          <details class="ct-in">
+            <summary>What went in: the trials on each side</summary>
+            <div class="ct-cols">
+              <div>
+                <div class="ct-side">As planned: trials with 2 to 9 sites</div>
+                <ul>
+                  <li class="ct-fail"><a href="https://clinicaltrials.gov/study/NCT05477615" target="_blank">NCT05477615</a>: 6 sites. <span class="ct-end">Failed to recruit</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01948141" target="_blank">NCT01948141</a>: 2 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01922583" target="_blank">NCT01922583</a>: 3 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02823990" target="_blank">NCT02823990</a>: 4 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03083808" target="_blank">NCT03083808</a>: 5 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03242915" target="_blank">NCT03242915</a>: 7 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01702844" target="_blank">NCT01702844</a>: 8 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03647488" target="_blank">NCT03647488</a>: 8 sites. <span class="ct-end">Completed</span></li>
+                </ul>
+              </div>
+              <div>
+                <div class="ct-side">With the change: trials with 10 or more sites</div>
+                <ul>
+                  <li class="ct-fail"><a href="https://clinicaltrials.gov/study/NCT00749567" target="_blank">NCT00749567</a>: 10 sites. <span class="ct-end">Failed to recruit</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02047344" target="_blank">NCT02047344</a>: 10 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01620190" target="_blank">NCT01620190</a>: 12 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02454842" target="_blank">NCT02454842</a>: 12 sites. <span class="ct-end">Stopped, not for recruitment</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT04606771" target="_blank">NCT04606771</a>: 21 sites. <span class="ct-end">Open at end of window</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01529112" target="_blank">NCT01529112</a>: 50 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02450539" target="_blank">NCT02450539</a>: 51 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01138163" target="_blank">NCT01138163</a>: 53 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT04681131" target="_blank">NCT04681131</a>: 60 sites. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02093962" target="_blank">NCT02093962</a>: 80 sites. <span class="ct-end">Stopped, not for recruitment</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03940703" target="_blank">NCT03940703</a>: 179 sites. <span class="ct-end">Completed</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="muted">On neither side: 1 close trial (fewer sites, or no count on record).</div>
+            <div class="muted">Not adjusted for: industry sponsor in 1 of 8 as planned, in 9 of 11 with the change.</div>
+          </details>
+        </td>
+      </tr>
+    </tbody>
+    <tbody>
+      <tr class="ct-same">
+        <td>
+          <strong>Recruit in more than one region</strong>
+          <div class="muted">Your plan: North America</div>
+        </td>
+        <td>
+          0% (0 of 6 trials)
+          <div class="muted">95% interval 0% to 33%</div>
+          <div class="ct-is">trials in North America only</div>
+        </td>
+        <td>
+          0% (0 of 10 trials)
+          <div class="muted">95% interval 0% to 22%</div>
+          <div class="ct-is">
+            trials in North America and at least one other region
+            <div class="muted">also in Europe (7), East Asia (6), South and Southeast Asia (3), Oceania (2), Latin America (1), Middle East and Africa (1)</div>
+          </div>
+        </td>
+        <td>
+          <span class="dpill dpill-same">no difference</span>
+          <div class="muted">95% interval -24 to +19 points</div>
+        </td>
+        <td>indicative</td>
+      </tr>
+      <tr class="ct-more ct-same">
+        <td colspan="5">
+          <details class="ct-in">
+            <summary>What went in: the trials on each side</summary>
+            <div class="ct-cols">
+              <div>
+                <div class="ct-side">As planned: trials in North America only</div>
+                <ul>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02823990" target="_blank">NCT02823990</a>: North America. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03083808" target="_blank">NCT03083808</a>: North America. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03242915" target="_blank">NCT03242915</a>: North America. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01948141" target="_blank">NCT01948141</a>: North America. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01702844" target="_blank">NCT01702844</a>: North America. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01620190" target="_blank">NCT01620190</a>: North America. <span class="ct-end">Completed</span></li>
+                </ul>
+              </div>
+              <div>
+                <div class="ct-side">With the change: trials in North America and at least one other region</div>
+                <ul>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02047344" target="_blank">NCT02047344</a>: East Asia, North America. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03647488" target="_blank">NCT03647488</a>: Europe, Middle East and Africa, North America. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02454842" target="_blank">NCT02454842</a>: North America, Oceania. <span class="ct-end">Stopped, not for recruitment</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT04606771" target="_blank">NCT04606771</a>: East Asia, Latin America, North America, South and Southeast Asia. <span class="ct-end">Open at end of window</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01529112" target="_blank">NCT01529112</a>: East Asia, Europe, North America. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT04681131" target="_blank">NCT04681131</a>: East Asia, Europe, North America. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT03940703" target="_blank">NCT03940703</a>: East Asia, Europe, North America, South and Southeast Asia. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT01138163" target="_blank">NCT01138163</a>: Europe, North America, South and Southeast Asia. <span class="ct-end">Completed</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02093962" target="_blank">NCT02093962</a>: Europe, North America. <span class="ct-end">Stopped, not for recruitment</span></li>
+                  <li><a href="https://clinicaltrials.gov/study/NCT02450539" target="_blank">NCT02450539</a>: East Asia, Europe, North America, Oceania. <span class="ct-end">Completed</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="muted">On neither side: 4 close trials (no site in North America).</div>
+            <div class="muted">Not adjusted for: industry sponsor in 0 of 6 as planned, in 10 of 10 with the change.</div>
+          </details>
+        </td>
       </tr>
     </tbody>
   </table>
+  <p class="small muted">
+    <strong>Too thin to read, so left out: </strong>
+    brain metastases restriction (19 as planned, 1 changed); performance status restriction (19 as planned, 1 changed); prior or concurrent disease restriction (18 as planned, 2 changed); washout restriction (18 as planned, 2 changed); tissue or procedure restriction (3 as planned, 17 changed).
+  </p>
+  <p class="muted">Every suggestion rests on one of these comparisons. Each close trial with a known outcome counts once, and code counts the failures on either side; no effect of a change is estimated. Site numbers, regions and design come from the registry record; a restriction counts when the matcher found one of that kind in the record, whatever its limit. The record lists the sites as they stand today, so a trial that stopped early may list fewer than it planned. In the pooled forecast the same entries only set how similar a trial is, and so its weight.</p>
+  <h2>What-if suggestions</h2>
+  <p class="muted">The advisor is an LLM with its own skill and a memory of the session. Code calls it only for contrasts between close precedents in which both sides are at least indicative and the precedents that made the change failed to recruit less often; it shows no change the precedents do not favour.</p>
+  <p>Recruitment evidence is indicative only, and no contrast clearly favours a change. Look first at the creatinine clearance exclusion: it has the largest contrast, published guidance, and completed precedents with looser kidney limits on record. Relaxing the HIV exclusion is a second option, also backed by guidance. More sites is the weakest option and may reflect industry sponsorship more than the site count. The precedents' recruitment failures gave no detailed reason, so none can be tied to a specific cause.</p>
+  <div class="sg">
+    <div class="sg-h">
+      <span class="sg-n">1</span>
+      <div>
+        <div class="muted">organ function</div>
+        <div class="sg-t">Lower the exclusion threshold of creatinine clearance below 60 mL/min, or drop the kidney restriction if ZX-101's safety and elimination data allow.</div>
+      </div>
+    </div>
+    <div class="sg-b">
+      <div>
+        <div class="sg-k">What to do</div>
+        <ol>
+          <li>Review ZX-101's preclinical and early clinical data on kidney toxicity and kidney elimination before the protocol is final.</li>
+          <li>If kidney risk is not of direct concern, write a creatinine clearance threshold above 30 mL/min into the protocol, the guidance threshold, or 45 mL/min as in a completed precedent.</li>
+          <li>Specify an estimated or measured glomerular filtration rate method, such as Cockcroft-Gault, in the protocol before it is final, as the guidance recommends.</li>
+          <li>Count screened patients excluded for kidney function at each site during stage 1 enrollment to check whether the threshold limits accrual.</li>
+        </ol>
+        <div class="sg-k">Why</div>
+        <p>The calculation compared precedents with any organ-function restriction on record against those with none; those with none failed to recruit less often, but the interval includes no difference. It did not compare one kidney limit with another, and a completed precedent has the plan's own limit of 60 mL/min on record. Industry sponsors were more common on the unrestricted side, so the contrast may reflect the sponsor as much as the restriction.</p>
+        <div class="sg-k">Cost to weigh</div>
+        <p>If ZX-101 is cleared by the kidney or is nephrotoxic, a looser threshold may raise exposure and toxicity in patients with reduced kidney function; the plan gives no reason for the limit of 60 mL/min, so the team should state one or relax it.</p>
+      </div>
+      <div class="sg-e">
+        <div class="sg-k">What it rests on (numbers from code)</div>
+        <div class="sg-fact">
+          <span class="sg-l">Your plan</span>
+          <div>Excluded if creatinine clearance is below 60 mL/min</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">As planned</span>
+          <div>
+            Trials with a restriction on kidney, liver, heart or marrow function on record: 
+            <strong>2 of 11 failed</strong>
+             (18%)
+          </div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">With the change</span>
+          <div>
+            Trials with none of this kind on record: 
+            <strong>0 of 9 failed</strong>
+             (0%)
+          </div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Difference</span>
+          <div>
+            <span class="dpill dpill-better">18 points fewer failures</span>
+            <span class="muted">
+               
+              95% interval -41 to +10 points
+            </span>
+          </div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Strength</span>
+          <div>Suggestive: the contrast favours the change, but its interval includes no difference</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Not adjusted for</span>
+          <div>Industry sponsor in 3 of 11 as planned, in 7 of 9 with the change.</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">From a trial's record</span>
+          <div>
+            <div><a href="https://clinicaltrials.gov/study/NCT01948141" target="_blank">NCT01948141</a>: “Calculated or measured creatinine clearance &gt;= 45 mL/min”</div>
+            <div><a href="https://clinicaltrials.gov/study/NCT02625168" target="_blank">NCT02625168</a>: “Adequate renal function (with estimated creatinine clearance &gt;=50ml/min as determined by Cockcroft-Gault formula)”</div>
+            <div class="muted">Found in the record; not part of the calculation.</div>
+          </div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Guidance</span>
+          <div>FDA, Cancer Clinical Trial Eligibility Criteria: Patients with Organ Dysfunction or Prior or Concurrent Malignancies, final guidance, July 2020; FDA, Laboratory Values, final guidance, July 2026; Lichtman et al. 2017, J Clin Oncol, doi 10.1200/JCO.2017.74.4102</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Code checks</span>
+          <div>
+            <span class="sg-ok">passed: every number and passage has a source</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sg">
+    <div class="sg-h">
+      <span class="sg-n">2</span>
+      <div>
+        <div class="muted">infection</div>
+        <div class="sg-t">Replace the exclusion of known HIV infection with eligibility for patients with controlled HIV on established antiretroviral therapy.</div>
+      </div>
+    </div>
+    <div class="sg-b">
+      <div>
+        <div class="sg-k">What to do</div>
+        <ol>
+          <li>Review ZX-101's metabolism for interactions or overlapping toxicity with antiretroviral drugs before the protocol is final.</li>
+          <li>Write into the protocol, from the guidance: CD4 count of 350 cells/uL or more, no AIDS-defining opportunistic infection in the past 12 months, antiretroviral therapy for at least 4 weeks, viral load below 400 copies/mL.</li>
+          <li>List any specific antiretroviral drugs to exclude for drug interactions in the protocol before sites open, with a stated rationale.</li>
+        </ol>
+        <div class="sg-k">Why</div>
+        <p>The calculation compared precedents with an HIV, hepatitis or infection restriction on record against those with none; those with none failed to recruit less often, but the interval includes no difference. Completed precedents carry an HIV exclusion like the plan's. Guidance supports enrolling patients with controlled HIV in advanced cancer, which widens eligibility at little expected risk.</p>
+        <div class="sg-k">Cost to weigh</div>
+        <p>Antiretroviral drug interactions with ZX-101 could alter exposure or add toxicity; if this risk is material, the team should state a strong rationale for keeping the exclusion, as the guidance asks. The gain in eligible patients may be small.</p>
+      </div>
+      <div class="sg-e">
+        <div class="sg-k">What it rests on (numbers from code)</div>
+        <div class="sg-fact">
+          <span class="sg-l">Your plan</span>
+          <div>Excluded if known HIV infection</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">As planned</span>
+          <div>
+            Trials with a restriction on HIV, hepatitis or active infection on record: 
+            <strong>2 of 14 failed</strong>
+             (14%)
+          </div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">With the change</span>
+          <div>
+            Trials with none of this kind on record: 
+            <strong>0 of 6 failed</strong>
+             (0%)
+          </div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Difference</span>
+          <div>
+            <span class="dpill dpill-better">14 points fewer failures</span>
+            <span class="muted">
+               
+              95% interval -35 to +16 points
+            </span>
+          </div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Strength</span>
+          <div>Suggestive: the contrast favours the change, but its interval includes no difference</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Not adjusted for</span>
+          <div>Industry sponsor in 6 of 14 as planned, in 4 of 6 with the change.</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Guidance</span>
+          <div>FDA, Cancer Clinical Trial Eligibility Criteria: Patients with HIV, Hepatitis B Virus, or Hepatitis C Virus Infections, final guidance, July 2020; Kim et al. 2017, J Clin Oncol, doi 10.1200/JCO.2017.73.7916</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Code checks</span>
+          <div>
+            <span class="sg-ok">passed: every number and passage has a source</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sg">
+    <div class="sg-h">
+      <span class="sg-n">3</span>
+      <div>
+        <div class="muted">sites</div>
+        <div class="sg-t">Plan for 10 or more sites instead of 6.</div>
+      </div>
+    </div>
+    <div class="sg-b">
+      <div>
+        <div class="sg-k">What to do</div>
+        <ol>
+          <li>Count eligible EGFR/ALK-negative, immunotherapy-pretreated patients seen per year at each of the 6 sites before the protocol is final.</li>
+          <li>Identify and pre-qualify additional US sites before the first site opens, so they can start quickly if needed.</li>
+          <li>Open further sites if accrual is below 50% of the projected rate from the end of the second quarter of enrollment, as the NCI guidance monitors.</li>
+        </ol>
+        <div class="sg-k">Why</div>
+        <p>Precedents with 10 or more sites failed to recruit slightly less often than those with 2 to 9 sites, but the interval includes no difference. Industry sponsors were far more common on the larger-site side, so the contrast may reflect the sponsor more than the site count. An academic precedent with 6 sites stopped for slow accrual.</p>
+        <div class="sg-k">Cost to weigh</div>
+        <p>More sites add cost, contracting time and variability in biopsy handling and response assessment; for an academic sponsor the budget may not support them, and pre-qualified backup sites may be the more realistic option.</p>
+      </div>
+      <div class="sg-e">
+        <div class="sg-k">What it rests on (numbers from code)</div>
+        <div class="sg-fact">
+          <span class="sg-l">Your plan</span>
+          <div>6 sites</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">As planned</span>
+          <div>
+            Trials with 2 to 9 sites (2 to 8 sites, median 5.5): 
+            <strong>1 of 8 failed</strong>
+             (12%)
+          </div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">With the change</span>
+          <div>
+            Trials with 10 or more sites (10 to 179 sites, median 50): 
+            <strong>1 of 11 failed</strong>
+             (9%)
+          </div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Difference</span>
+          <div>
+            <span class="dpill dpill-better">3 points fewer failures</span>
+            <span class="muted">
+               
+              95% interval -33 to +25 points
+            </span>
+          </div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Strength</span>
+          <div>Suggestive: the contrast favours the change, but its interval includes no difference</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Not adjusted for</span>
+          <div>Industry sponsor in 1 of 8 as planned, in 9 of 11 with the change.</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Guidance</span>
+          <div>NCI Cancer Therapy Evaluation Program, Early Phase Trial Slow Accrual Guidelines, revised March 2015; Massett et al. 2016, Clin Cancer Res, doi 10.1158/1078-0432.CCR-16-0338</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Trials named</span>
+          <div>NCT05477615</div>
+        </div>
+        <div class="sg-fact">
+          <span class="sg-l">Code checks</span>
+          <div>
+            <span class="sg-ok">passed: every number and passage has a source</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
   <p>
     <strong>Context (fixed parts of the plan)</strong>
   </p>
   <ul>
     <li>
       <strong>sponsor class: </strong>
-      The plan has an academic sponsor without a stated industry collaborator. The precedents that failed to recruit were academic or cooperative-group trials without an industry collaborator, while many completed academic precedents had one. This cannot be changed through the protocol, but it may bear on resources for accrual.
+      The plan has an academic sponsor. The precedents that failed to recruit were academic or cooperative-group trials, while larger trials were mostly industry-sponsored; this cannot be changed but should inform accrual planning.
     </li>
     <li>
       <strong>competition: </strong>
-      No precedent stop reason named competing trials or a change in standard of care. Two precedents stopped for lack of efficacy (NCT02454842, NCT02093962); these are not recruitment failures, and no protocol change addresses them.
+      No precedent's stated stop reason names competing trials or a change in standard of care; recruitment stops gave only slow or poor accrual.
+    </li>
+    <li>
+      <strong>intervention: </strong>
+      Precedents NCT02454842 and NCT02093962 stopped for lack of efficacy, not recruitment; no protocol change to eligibility or operations addresses this.
     </li>
   </ul>
   <p>
     <strong>Questions for the team</strong>
   </p>
   <ul>
-    <li>Is ZX-101 or any active metabolite renally cleared or nephrotoxic, and what pharmacokinetic data support the creatinine clearance &lt; 60 mL/min threshold?</li>
-    <li>Are there known drug-drug interactions between ZX-101 and common antiretroviral regimens?</li>
-    <li>What does the mandatory fresh tumour biopsy serve? Could archival tissue be accepted, or the biopsy made optional, without losing a key endpoint?</li>
-    <li>The Simon design states no dropout allowance. How will non-evaluable patients be handled within the 43 planned?</li>
-    <li>Is the 24-month accrual period based on screening logs from the 6 planned sites for this post-platinum, post-PD-(L)1 population?</li>
+    <li>Is ZX-101 cleared by the kidney or known to be nephrotoxic, and what is the reason for the creatinine clearance limit of 60 mL/min?</li>
+    <li>Are interactions between ZX-101 and common antiretroviral drugs known or expected?</li>
+    <li>Does the mandatory fresh tumour biopsy serve a required endpoint, and could archival tissue serve instead if it slows screening?</li>
+    <li>How many eligible patients per year does each of the 6 sites expect, and is 24 months realistic for 43 patients?</li>
+    <li>Should the sample size include a dropout allowance, which the plan does not state?</li>
   </ul>
   <p>
     <strong>Advisor runs in this session</strong>
@@ -662,9 +1140,9 @@ NCT04606771 A Study Comparing Savolitinib Plus Osimertinib vs Savolitini</title>
     </thead>
     <tbody>
       <tr>
-        <td>2026-12-22 16:02:46</td>
+        <td>2026-12-22 20:43:49</td>
         <td>asked by the user</td>
-        <td>called, about $0.081</td>
+        <td>called, about $0.119</td>
         <td>organ function, infection, sites</td>
       </tr>
     </tbody>
@@ -673,7 +1151,7 @@ NCT04606771 A Study Comparing Savolitinib Plus Osimertinib vs Savolitini</title>
   <p>Probability of recruitment failure for the plan: 11.9% (80% interval 9.1% to 14.9%). All phase II cancer trials 9.9% (n = 11,847); condition group 11.9% (n = 797); prior strength m = 208; share of the forecast from the precedents 0.3%.</p>
   <p class="muted">The forecast weights every precedent read and shrinks them toward the condition group's rate, so its interval stays narrow when precedents are few; the evidence tier counts the close precedents alone.</p>
   <h2>How the dossier was made</h2>
-  <p class="muted">Agents: profiler claude-opus-5-5 (medium); verifier claude-opus-5-5 (medium); matcher claude-opus-5-5 (medium); labeller claude-opus-5-5 (medium); adjudicator claude-opus-5-5 (medium); advisor claude-opus-5-5 (medium); sponsor claude-opus-5-5 (medium). Instructions: profiler 3.4, verifier 3.4, matcher 4.2, target_view 3, labeller 2.4, adjudicator 2.5, advisor 3.3. Ranking: key attributes; 20 candidates read, 1 read each. Language models read and explain; code computes every number and checks every quote.</p>
+  <p class="muted">Agents: profiler claude-opus-5-5 (medium); verifier claude-opus-5-5 (medium); matcher claude-opus-5-5 (medium); labeller claude-opus-5-5 (medium); adjudicator claude-opus-5-5 (medium); advisor claude-opus-5-5 (medium); sponsor claude-opus-5-5 (medium). Instructions: profiler 3.4, verifier 3.4, matcher 4.2, target_view 3, labeller 2.4, adjudicator 2.5, advisor 3.4. Ranking: key attributes; 20 candidates read, 1 read each. Language models read and explain; code computes every number and checks every quote.</p>
   <p class="muted">Precedents describe what happened to trials like the plan. Differences between precedents are associations in the registry, not effects of a design choice. Registry fields come from the records as they stand today, not as they stood when each trial started.</p>
 </body>
 </html>

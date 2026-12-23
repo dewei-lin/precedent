@@ -19,9 +19,9 @@ SKILLS <- list(
   `precedent-adjudicator` = list(agent = "adjudicator", version = DRAFTS$adjudicator$version,
     system = function() DRAFTS$adjudicator$system, schema = function() labeller_schema_v2(other = TRUE),
     source = "R/agents_onc_v4.R: DRAFTS, ADJUDICATOR_SYSTEM_V25; R/agents_notes.R: ADJUDICATOR_NOTES; R/agents.R: labeller_schema_v2(), labeller_items_v2(), run_label_workflow()"),
-  `precedent-advisor` = list(agent = "advisor", version = "3.3",
-    system = function() ADVISOR_SYSTEM_V33, schema = NULL,
-    source = "R/agents_onc_v4.R: ADVISOR_SYSTEM_V33; R/agents_onc.R: advisor_schema(); R/whatif.R: advisable_contrasts(), advisor_memory_text(), advisor_input(), run_advisor(), check_advisor(); R/dossier.R: run_dossier_advisor()"),
+  `precedent-advisor` = list(agent = "advisor", version = "3.4",
+    system = function() ADVISOR_SYSTEM_V34, schema = NULL,
+    source = "R/agents_onc_v4.R: ADVISOR_SYSTEM_V34; R/agents_onc.R: advisor_schema(); R/whatif.R: GUIDANCE, whatif_contrasts(), advisable_contrasts(), restriction_passages(), advisor_memory_text(), advisor_input(), run_advisor(), check_advisor(); R/dossier.R: advisor_evidence(), run_dossier_advisor()"),
   `precedent-sponsor-picker` = list(agent = "sponsor", version = "1",
     system = function() SPONSOR_PICKER_SYSTEM, schema = function() sponsor_picker_schema(),
     source = "R/sponsor.R: SPONSOR_PICKER_SYSTEM, sponsor_picker_schema(), sponsor_picker_body(), pick_sponsor()")

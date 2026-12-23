@@ -42,10 +42,11 @@ PRECEDENT <- list(
   # Live cost per call of the tested models in USD, from the usage log, for the estimate shown
   # before a run (other models: call_cost(), R/models.R).
   # First live dossier (2026-12-20): matcher draft 4.1 on Opus 0.047 per read (draft 4 was
-  # 0.041); labeller 2.4 on Sonnet 0.008 per stop; advisor 3.1 on Sonnet 0.047. Opus
-  # adjudication runs on the stops the rule check doubts.
+  # 0.041); labeller 2.4 on Sonnet 0.008 per stop. Opus adjudication runs on the stops the rule
+  # check doubts. Advisor 3.4 reads what went into each contrast and writes steps: 0.119 on Opus
+  # 5.5 (mean of three runs, 2026-12-22), so 0.059 on Sonnet for the same tokens (3.1 was 0.047).
   cost_per_call = c(matcher = 0.047, labeller = 0.008, adjudicator = 0.02,
-                    advisor = 0.047, sponsor = 0.0002),
+                    advisor = 0.059, sponsor = 0.0002),
   consult_cap = 8,          # most questions put to the user per dossier (match and label questions together)
   dossier_show = 20,        # precedents shown first in the dossier; consult questions come only from these
   stale_years = 1,          # open trials listed this long after anticipated completion are excluded

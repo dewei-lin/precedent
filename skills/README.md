@@ -10,7 +10,7 @@ The instructions of the seven agents in the Precedent workflow, one folder each,
 | 4 | `precedent-matcher` | 4.2 | The plan and one registered trial | Levels for tumour, line and biomarker; eligibility categories |
 | 5 | `precedent-stop-labeller` | 2.4 | A registered trial's stated reason for stopping | The reasons stated, with quotes |
 | 6 | `precedent-adjudicator` | 2.5 | A stop reason that the labeller and code could not settle | The reasons stated, with quotes |
-| 7 | `precedent-advisor` | 3.3 | The finished dossier | What-if suggestions with their evidence and strength |
+| 7 | `precedent-advisor` | 3.4 | The finished dossier | Changes to the plan with steps, their evidence and strength |
 
 The agents only read. Code ranks the candidates, turns the levels into weights, computes every rate, interval and contrast, and checks each answer: quotes are looked up in the text they cite, and the advisor's suggestions are checked against the dossier. Each `SKILL.md` names the R functions that do so, and says what the current draft changed and what it was tried on.
 

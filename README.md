@@ -67,7 +67,7 @@ Each agent is also a standalone skill in the open [Agent Skills](https://agentsk
 | [`precedent-matcher`](skills/precedent-matcher/SKILL.md) | Rates how close a registered trial is to a plan on tumour, line of therapy and biomarker | Screening trials for a literature review or external controls |
 | [`precedent-stop-labeller`](skills/precedent-stop-labeller/SKILL.md) | Codes why a trial stopped, with quotes | Coding termination reasons across a registry |
 | [`precedent-adjudicator`](skills/precedent-adjudicator/SKILL.md) | Settles the stop reasons the first reader could not | Double coding |
-| [`precedent-advisor`](skills/precedent-advisor/SKILL.md) | Suggests design changes, each tied to a comparison between trials | Drafting a design review from a finished dossier |
+| [`precedent-advisor`](skills/precedent-advisor/SKILL.md) | Turns a comparison between trials into a change to the plan, with steps and the source of every value | Drafting a design review from a finished dossier |
 
 To use a skill in [Claude Code](https://code.claude.com/docs/en/skills), copy its folder and call it by name:
 
@@ -93,11 +93,15 @@ Of the 818 phase II trials in non-small-cell lung cancer that started from 2008 
 
 ## What-if
 
-Which choices in the plan go with failure? Precedent compares the close trials that share a feature of the plan with the close trials that differ.
+Which choices in the plan go with failure? Precedent compares the close trials that share a feature of the plan with the close trials that differ. Each row gives the cut-off or restriction that splits the trials, what the plan has, and how many trials failed on each side. A fold-out lists every trial with its value.
 
-![What-if table of the example, failure share as planned against with the change. Organ function restriction: 18% of 11 trials against 0% of 9. Infection restriction: 14% of 14 against 0% of 6. More sites: 12% of 8 against 9% of 11. More than one region: 0% of 6 against 0% of 10](docs/img/whatif.png)
+![What-if table of the example, trials that failed to recruit as planned against with the change. Organ function restriction, where the plan excludes a creatinine clearance below 60 mL/min: 2 of 11 trials against 0 of 9. Infection restriction, where the plan excludes known HIV: 2 of 14 against 0 of 6. More sites, where the plan has 6: 1 of 8 trials with 2 to 9 sites against 1 of 11 with 10 or more, with the trials on each side listed. More than one region: 0 of 6 against 0 of 10](docs/img/whatif.png)
 
-In the example, 2 of the 11 close trials with an organ-function limit failed to recruit, against 0 of the 9 without one. The 95% interval, -41 to +10 points, includes no difference, so the comparison is a lead to discuss, not proof. Only green rows go to the advisor. Here it suggests a lower creatinine-clearance threshold and admitting patients with well-controlled HIV, and it says that the evidence alone does not justify the cost of more sites.
+In the example, 2 of the 11 close trials with an organ-function limit failed to recruit, against 0 of the 9 without one. The 95% interval, -41 to +10 points, includes no difference, so the comparison is a lead to discuss, not proof.
+
+Only green rows go to the advisor. A suggestion says what to change, in the terms of the comparison, and which steps to take. Beside it stand the numbers it rests on, from code. The advisor works out no number of its own: a limit comes from a trial's record or published guidance, and code looks every value up.
+
+![Suggestion on the number of sites: plan for 10 or more sites instead of 6. Steps: count eligible patients at each of the 6 sites, prepare further sites before the first one opens, and open them if accrual is below 50% of the projected rate from the end of the second quarter. Beside it: 1 of 8 trials with 2 to 9 sites failed against 1 of 11 with 10 or more, 95% interval -33 to +25 points, and industry sponsors in 1 of 8 against 9 of 11, which the comparison does not adjust for](docs/img/advice.png)
 
 ## Limits
 
@@ -114,14 +118,14 @@ In the example, 2 of the 11 close trials with an organ-function limit failed to 
 | `app.R`, `R/` | The app: screens, search, agents, ranking, pooling and report |
 | `skills/` | The seven agent skills |
 | `examples/` | A fictional plan, the dossier built from it and its printable report |
-| `tests/` | 479 unit checks, no API calls |
+| `tests/` | 554 unit checks, no API calls |
 | [`docs/DETAILS.md`](docs/DETAILS.md) | Screens, models and costs, tests, code map and known limits |
 
 ## Data and sources
 
 Trial data come from [ClinicalTrials.gov](https://clinicaltrials.gov) (U.S. National Library of Medicine). The app searches its [public interface](https://clinicaltrials.gov/data-api/api) for interventional phase II trials with a cancer condition, keeps the answers in memory while it is open, and adds derived fields, such as the category of a stop reason. The example dossier was built from the records of 18 December 2026. The registry's [terms and conditions](https://clinicaltrials.gov/about-site/terms-conditions) apply to the data.
 
-The 9.9% in the introduction is counted from all phase II cancer trials on ClinicalTrials.gov on 18 December 2026, with stop reasons coded by a keyword rule; `Rscript scripts/background_rates.R` counts it again on current records. Published sources:
+The 9.9% in the introduction is counted from all phase II cancer trials on ClinicalTrials.gov on 18 December 2026, with stop reasons coded by a keyword rule; `Rscript scripts/background_rates.R` counts it again on current records. The published guidance that the advisor can cite is listed with its sources in [`R/whatif.R`](R/whatif.R) (`GUIDANCE`). Other published sources:
 
 - Bennette CS, Ramsey SD, McDermott CL, et al. Predicting low accrual in the National Cancer Institute's Cooperative Group clinical trials. *J Natl Cancer Inst* 2016;108(2):djv324. [doi:10.1093/jnci/djv324](https://doi.org/10.1093/jnci/djv324)
 - Bowling H, Cocucci A, Koo DCE, Harrison RK. Analysis of phase II and phase III clinical trial terminations from 2013 to 2023. *Nat Rev Drug Discov* 2026;25(5):345-346. [doi:10.1038/d41573-025-00208-6](https://doi.org/10.1038/d41573-025-00208-6)

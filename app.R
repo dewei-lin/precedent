@@ -229,8 +229,9 @@ ui <- page_navbar(
         "without seeing any outcome. It marks a rating it cannot settle as a judgment call and writes a question for you.",
         "The labeller reads why each stopped trial stopped; a keyword rule and a rule check send doubtful texts to a second model."),
       p("The dossier lists the precedents with their design, assumptions and outcomes. The evidence tier says whether the close precedents (same or adjacent on tumour and line), each counted once, are numerous enough to show a failure rate.",
-        "The advisor, an LLM with its own skill and a memory of the session, suggests changes to the parts of the plan the team can change.",
-        "Code calls it only when a contrast between close precedents is at least indicative and favours the change, checks its text and supplies every number."),
+        "The advisor, an LLM with its own skill and a memory of the session, suggests changes to the parts of the plan the team can change, with the steps to take.",
+        "Code calls it only when a contrast between close precedents is at least indicative and favours the change, and shows beside each suggestion what went into the contrast.",
+        "The advisor works out no number: a limit it names comes from a trial's record or published guidance, and code looks every value up."),
       h5("Benchmark"),
       p("These are directions only: we will not run a benchmark until Precedent is more mature. The benchmark would ask how well Precedent predicts the recruitment outcome of a trial, compared with:"),
       tags$ol(tags$li("general-purpose language models;"), tags$li("other prediction models;"), tags$li("human judgement.")),
@@ -1053,28 +1054,15 @@ server <- function(input, output, session) {
     st <- rv$state
     if (is.null(st)) return(card(card_body(p("Build a dossier first."))))
     ctr <- dossier_contrasts(st)
-    shown <- if (is.null(ctr)) NULL else ctr[ctr$signal != "thin", , drop = FALSE]
-    if (!is.null(shown)) shown <- shown[order(match(shown$signal, c("better", "same", "worse")), shown$diff_obs), , drop = FALSE]
-    thin <- if (is.null(ctr)) NULL else ctr[ctr$signal == "thin", , drop = FALSE]
     n_ok <- NROW(advisable_contrasts(ctr))
-    side <- function(r, n, lo, hi) tagList(sprintf("%s, %d trial%s", fmt_pct(r, 0), n, if (n == 1) "" else "s"),
-                                           div(class = "muted", sprintf("95%% interval %s to %s", fmt_pct(lo, 0), fmt_pct(hi, 0))))
     tagList(
       card(card_header("Close precedents that share a feature of the plan against close precedents that differ (computed by code)"),
         card_body(
-          if (is.null(ctr)) p("No changeable feature of the plan could be contrasted among these precedents.") else tagList(
-            if (nrow(shown)) tags$table(class = "table table-sm small align-middle",
-              tags$thead(tags$tr(tags$th("Change"), tags$th("Failure share as planned"), tags$th("Failure share with the change"),
-                                 tags$th("Difference, change minus as planned"), tags$th("Tier"))),
-              tags$tbody(lapply(seq_len(nrow(shown)), function(i) with(shown[i, ], tags$tr(class = paste0("ct-", signal),
-                tags$td(change),
-                tags$td(side(planned_rate, planned_n, planned_lo, planned_hi)),
-                tags$td(side(changed_rate, changed_n, changed_lo, changed_hi)),
-                tags$td(diff_pill(diff_obs, signal), div(class = "muted", sprintf("95%% interval %+.0f to %+.0f points", 100 * diff_lo, 100 * diff_hi))),
-                tags$td(gsub("_", " ", tier))))))) else p("No contrast is at least indicative."),
-            if (nrow(thin)) p(class = "small muted", strong("Too thin to read, so left out: "),
-              paste0(paste0(sub("^Relax or drop the ", "", thin$change), " (", thin$planned_n, " as planned, ", thin$changed_n, " changed)", collapse = "; "), "."))),
-        p(class = "muted", "Failure shares among close precedents, each counted once. A contrast is read when both sides are at least indicative (95% interval no wider than 50 points).",
+          if (is.null(ctr)) p("No changeable feature of the plan could be contrasted among these precedents.") else { shown <- shown_contrasts(ctr); tagList(
+            if (nrow(shown)) contrast_table(shown, close_precedents(st$result$trials), advisor_evidence(st, shown)$passages) else p("No contrast is at least indicative."),
+            thin_line(ctr[ctr$signal == "thin", , drop = FALSE])) },
+        p(class = "muted", WHATIF_NOTE),
+        p(class = "muted", "A contrast is read when both sides are at least indicative (95% interval no wider than 50 points).",
           "Green rows, where the precedents that made the change failed to recruit less often, go to the advisor; red rows and rows with no difference do not.",
           "Trials that differ on one feature differ on others; these are associations, not effects of a change."))),
       card(card_header("Advisor", span(class = "muted small ms-2", "an LLM with its own skill and a memory of this session")),
@@ -1119,18 +1107,7 @@ server <- function(input, output, session) {
       if (nzchar(ck$summary_flags)) div(class = "alert alert-warning", paste("Code check of the summary:", ck$summary_flags)),
       h6("Suggestions"),
       if (is.null(tb) || !nrow(tb)) p("The advisor proposed no change; its summary says why.") else
-        tags$table(class = "table table-sm small",
-          tags$thead(tags$tr(tags$th(style = "width:22%", "Change"), tags$th("Precedents (code)"), tags$th("Rationale"), tags$th("Cost to weigh"),
-                             tags$th("Guidance"), tags$th("Code checks"))),
-          tags$tbody(lapply(seq_len(nrow(tb)), function(i) tags$tr(
-            tags$td(div(class = "muted", field_words(tb$field[i])), tb$change[i], div(class = "muted mt-1", tb$support[i])),
-            tags$td(class = "nw", div(diff_pill(tb$diff_obs[i], tb$signal[i])),
-                    div(class = "mt-1", sprintf("%s with the change (%d trials)", fmt_pct(tb$changed_rate[i], 0), tb$changed_n[i])),
-                    div(sprintf("%s as planned (%d trials)", fmt_pct(tb$planned_rate[i], 0), tb$planned_n[i])),
-                    div(class = "muted", sprintf("95%% interval %+.0f to %+.0f points", 100 * tb$diff_lo[i], 100 * tb$diff_hi[i])),
-                    if (nzchar(tb$precedents[i])) div(class = "muted", tb$precedents[i])),
-            tags$td(tb$rationale[i]), tags$td(tb$cost[i]), tags$td(tb$guidance[i]),
-            tags$td(class = if (tb$checks[i] == "passed") "text-success" else "text-danger", tb$checks[i]))))),
+        tagList(suggestion_cards(tb)),
       if (length(a$out$context_notes)) tagList(h6("Context (fixed parts of the plan)"),
         tags$ul(lapply(a$out$context_notes, function(z) tags$li(strong(paste0(field_words(.s(z$field)), ": ")), advisor_words(.s(z$note)))))),
       if (nzchar(ck$context_flags)) div(class = "alert alert-warning", ck$context_flags),

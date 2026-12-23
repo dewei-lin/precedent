@@ -25,7 +25,7 @@ WORKFLOW_NODES <- list(
   list(id = "pool", col = 6, y = WF_MAIN_Y, kind = "stat", title = "5 Pooling", sub = "statistics",
        tip = "Code turns the ratings into similarity weights, counts the close precedents (same or adjacent on tumour and line), sets the evidence tier, and compares close precedents that made a different design choice."),
   list(id = "adv", col = 7, y = WF_MAIN_Y, kind = "ai", title = "6 Advisor", sub = "AI agent with memory",
-       tip = "An LLM with its own skill and a memory of the session. Code calls it only when close precedents that made a change to the plan failed to recruit less often, and the comparison is at least indicative; with no such comparison there is no call. Code checks every suggestion and supplies every number."),
+       tip = "An LLM with its own skill and a memory of the session. Code calls it only when close precedents that made a change to the plan failed to recruit less often, and the comparison is at least indicative; with no such comparison there is no call. It turns a comparison into a change with steps. Code supplies the numbers beside each suggestion and looks up every value in its text."),
   list(id = "out", col = 8, y = WF_MAIN_Y, kind = "output", title = "Dossier", sub = "evidence and tier",
        tip = "The precedents with their design, outcome and stated reason, how the close precedents ended, the evidence tier and the checked suggestions. Downloadable as a printable report."),
   list(id = "you2", col = 8, y = WF_LOW_Y, kind = "you", title = "7 You", sub = "review and decide",

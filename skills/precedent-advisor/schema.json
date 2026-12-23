@@ -20,7 +20,7 @@
           },
           "change": {
             "type": "string",
-            "description": "the change in one sentence"
+            "description": "the change in one sentence, from the value in the plan to the new value"
           },
           "plan_quote": {
             "type": "string",
@@ -45,8 +45,36 @@
             "enum": [
               "G_organ",
               "G_infection",
+              "G_accrual_sites",
               "none"
             ]
+          },
+          "precedent_quotes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "nct": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string",
+                  "description": "passage copied exactly from part 5"
+                }
+              },
+              "required": [
+                "nct",
+                "quote"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "one action: a verb, who or what it concerns, and when; at most 35 words"
+            }
           },
           "rationale": {
             "type": "string",
@@ -71,6 +99,8 @@
           "contrast_id",
           "precedent_ncts",
           "guidance_id",
+          "precedent_quotes",
+          "steps",
           "rationale",
           "scientific_cost",
           "strength"

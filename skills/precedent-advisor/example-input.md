@@ -133,18 +133,65 @@ How the close precedents ended (share; number of trials):
 19. NCT02093962 | weight 0.01 | tumour same, line adjacent, biomarker adjacent | eligibility categories: cns_metastases;infection;other_specific;performance_status;prior_or_concurrent_disease;washout | comparator active, masked | sites 80 | regions EU|NA_ | sponsor Industry with an industry collaborator | started 2014-06 | enrolled 265 | outcome: Stopped, not for recruitment | stated reason: "At the interim analysis, the futility boundary was not met and the study was stopped due to insufficient efficacy."
 20. NCT02450539 | weight 0.01 | tumour adjacent, line adjacent, biomarker adjacent | eligibility categories: cns_metastases;other_specific;performance_status;washout | comparator active, open label | sites 51 | regions EA|EU|NA_|OC | sponsor Industry | started 2015-08 | enrolled 159 | outcome: Completed
 
-5. CONTRASTS (code)
-C_organ_function | field organ_function | change: Relax or drop the organ function restriction | as planned: 11 close precedents, failure share 0.18 (0.04 to 0.47) | changed: 9 close precedents, failure share 0.00 (0.00 to 0.24) | difference, changed minus as planned: -0.16 (-0.41 to 0.10) | tier indicative | failure reasons as planned: no_detail 2; changed: none
-C_infection | field infection | change: Relax or drop the infection restriction | as planned: 14 close precedents, failure share 0.14 (0.03 to 0.38) | changed: 6 close precedents, failure share 0.00 (0.00 to 0.33) | difference, changed minus as planned: -0.10 (-0.35 to 0.16) | tier indicative | failure reasons as planned: no_detail 2; changed: none
-C_sites | field sites | change: More sites | as planned: 8 close precedents, failure share 0.12 (0.01 to 0.45) | changed: 11 close precedents, failure share 0.09 (0.01 to 0.35) | difference, changed minus as planned: -0.04 (-0.33 to 0.25) | tier indicative | failure reasons as planned: no_detail 1; changed: no_detail 1
+5. CONTRASTS (code), with what went into each
+C_organ_function | field organ_function | change: Relax or drop the organ function restriction
+- The plan: Excluded if creatinine clearance is below 60 mL/min
+- As planned = trials with a restriction on kidney, liver, heart or marrow function on record: 11 close precedents; failure share 0.18 (0.04 to 0.47); failure reasons: no_detail 2
+- Changed = trials with none of this kind on record: 9 close precedents; failure share 0.00 (0.00 to 0.24); failure reasons: none
+- Industry sponsor: 3 of the precedents as planned, 7 of those changed; the calculation does not adjust for it
+- Difference, changed minus as planned: -0.16 (-0.41 to 0.10); tier indicative
+- What the precedents on the planned side have on record, closest first (passages you may quote):
+  - NCT02823990, Completed: "Glomerular Filtration Rate >= 60 mL/min"
+  - NCT01948141, Completed: "Calculated or measured creatinine clearance >= 45 mL/min"
+  - NCT01702844, Completed: "Absolute neutrophil count greater than or equal to 1500 cells/mm3"
+  - NCT05477615, Failed to recruit: "Neutrophils < 1.0 x 109/L vi. Platelets < 100 x 109/L"
+  - NCT02047344, Completed: "Bilirubin and creatinine less than 2 × upper limit of normal (ULN) for the institution"
+  - NCT00749567, Failed to recruit: "adequate renal function (serum creatinine <1.5 times the upper normal limit)"
+  - NCT01620190, Completed: "Absolute neutrophil count >= 1,500/uL"
+  - NCT01922583, Completed: "Absolute neutrophil count (ANC) >=1500/uL"
+  - NCT02625168, Completed: "Adequate renal function (with estimated creatinine clearance >=50ml/min as determined by Cockcroft-Gault formula)"
+  - NCT01529112, Completed: "Participants must have adequate bone marrow function as evidenced by absolute neutrophil count (ANC) greater than or equal to 1.5 x 109/L, hemoglobin greater than or equal to 9.0 g/dL, and platelet count greater than or equal to 100 x 109/L;"
+  - NCT01138163, Completed: "PT/INR ≤ 1.5 × ULN; aPTT time ≤ 1.5 × ULN."
+
+C_infection | field infection | change: Relax or drop the infection restriction
+- The plan: Excluded if known HIV infection
+- As planned = trials with a restriction on HIV, hepatitis or active infection on record: 14 close precedents; failure share 0.14 (0.03 to 0.38); failure reasons: no_detail 2
+- Changed = trials with none of this kind on record: 6 close precedents; failure share 0.00 (0.00 to 0.33); failure reasons: none
+- Industry sponsor: 6 of the precedents as planned, 4 of those changed; the calculation does not adjust for it
+- Difference, changed minus as planned: -0.10 (-0.35 to 0.16); tier indicative
+- What the precedents on the planned side have on record, closest first (passages you may quote):
+  - NCT02823990, Completed: "Positive serology for human immunodeficiency virus (HIV) or hepatitis C virus (HCV)"
+  - NCT03083808, Completed: "Known history of human immunodeficiency virus (HIV) infection or chronic hepatitis B or C."
+  - NCT03242915, Completed: "Has a known history of Human Immunodeficiency Virus (HIV) (HIV 1/2 antibodies)."
+  - NCT01948141, Completed: "Human immunodeficiency virus (HIV)-positive patients receiving combination anti-retroviral therapy are excluded because of possible pharmacokinetic interactions with oral investigational agents"
+  - NCT01702844, Completed: "ongoing or active infection requiring IV antibiotics"
+  - NCT05477615, Failed to recruit: "Known human immunodeficiency virus (HIV) infection"
+  - NCT02047344, Completed: "Patients with known human immunodeficiency virus, active hepatitis B or active hepatitis C"
+  - NCT00749567, Failed to recruit: "Active infection"
+  - NCT02454842, Stopped, not for recruitment: "clinically significant active infection (e.g., tuberculosis, viral hepatitis, human immunodeficiency virus [HIV])"
+  - NCT01922583, Completed: "Active hepatitis B or C; positive HIV test result."
+  - NCT04606771, Open at end of window: "Active HBV (positive HBsAg result) or HCV."
+  - NCT01529112, Completed: "Known positive human immunodeficiency virus (HIV), known hepatitis B surface antigen, or hepatitis C positive;"
+  - NCT04681131, Completed: "Patients must not have known human immunodeficiency virus (HIV) infection, active hepatitis B and/or hepatitis C."
+  - NCT02093962, Stopped, not for recruitment: "Clinically significant active infection (e.g. tuberculosis, viral hepatitis, HIV)"
+
+C_sites | field sites | change: More sites (10 or more)
+- The plan: 6 sites
+- As planned = trials with 2 to 9 sites: 8 close precedents, 2 to 8 sites, median 5.5; failure share 0.12 (0.01 to 0.45); failure reasons: no_detail 1
+- Changed = trials with 10 or more sites: 11 close precedents, 10 to 179 sites, median 50; failure share 0.09 (0.01 to 0.35); failure reasons: no_detail 1
+- On neither side: 1 (fewer sites, or no count on record)
+- Industry sponsor: 1 of the precedents as planned, 9 of those changed; the calculation does not adjust for it
+- Site numbers are those on the record today: a trial that stopped early may list fewer than it planned
+- Difference, changed minus as planned: -0.04 (-0.33 to 0.25); tier indicative
 
 6. GUIDANCE
-G_organ | applies to organ_function | Kim et al. (2017) recommend liberal creatinine clearance criteria unless the drug is cleared by the kidney. FDA has issued guidance on organ dysfunction and on laboratory values as eligibility criteria. | Source: FDA, Cancer Clinical Trial Eligibility Criteria: Patients with Organ Dysfunction or Prior or Concurrent Malignancies, final guidance, July 2020; FDA, Laboratory Values, final guidance, July 2026; Kim et al. 2017
-G_infection | applies to infection | Kim et al. (2017) recommend including people with HIV who are healthy and at low risk of AIDS-related outcomes. FDA has issued guidance on HIV, hepatitis B and hepatitis C as eligibility criteria. | Source: FDA, Cancer Clinical Trial Eligibility Criteria: Patients with HIV, Hepatitis B Virus, or Hepatitis C Virus Infections, final guidance, July 2020; Kim et al. 2017
+G_organ | applies to organ_function | Lichtman et al. (2017) recommend including patients with a creatinine clearance above 30 mL/min when kidney toxicity and kidney clearance are not of direct concern for the treatment. FDA (2020) recommends a criterion based on an estimated or measured glomerular filtration rate rather than serum creatinine, and including patients with reduced kidney function when the data indicate no unreasonable risk; while the main routes of elimination in humans are not well understood, it is reasonable to enroll only patients with relatively preserved kidney and liver function. FDA (2026) recommends laboratory limits only as restrictive as the clinical risk requires, and not carrying them over automatically from earlier trials. | Source: FDA, Cancer Clinical Trial Eligibility Criteria: Patients with Organ Dysfunction or Prior or Concurrent Malignancies, final guidance, July 2020; FDA, Laboratory Values, final guidance, July 2026; Lichtman et al. 2017, J Clin Oncol, doi 10.1200/JCO.2017.74.4102
+G_infection | applies to infection | FDA (2020): patients with HIV should generally be eligible with a CD4 count of 350 cells/uL or more and no AIDS-defining opportunistic infection in the past 12 months. In advanced cancer without curative intent they should be on established antiretroviral therapy for at least 4 weeks, with a viral load below 400 copies/mL before enrollment. Specific antiretroviral drugs can be excluded because of drug interactions or overlapping toxicity. Patients with active chronic hepatitis B should be on suppressive antiviral therapy before cancer treatment starts; in incurable cancers, patients with untreated but stable hepatitis C may be enrolled when they are not at risk of hepatic decompensation. A strong rationale for exclusion should be given in the protocol. | Source: FDA, Cancer Clinical Trial Eligibility Criteria: Patients with HIV, Hepatitis B Virus, or Hepatitis C Virus Infections, final guidance, July 2020; Kim et al. 2017, J Clin Oncol, doi 10.1200/JCO.2017.73.7916
+G_accrual_sites | applies to sites | The National Cancer Institute monitors accrual of the early phase trials it supports from the end of the second quarter, and asks for a corrective action plan when a trial accrues less than 50% of its projected rate. Massett et al. (2016) analyzed such plans: adding institutions was the action proposed most often for phase II trials, and the authors suggest that earlier accrual planning may be more beneficial than later correction. | Source: NCI Cancer Therapy Evaluation Program, Early Phase Trial Slow Accrual Guidelines, revised March 2015; Massett et al. 2016, Clin Cancer Res, doi 10.1158/1078-0432.CCR-16-0338
 
 7. SESSION MEMORY (code)
 Earlier runs, oldest first:
-- Run 1, asked by the user; called; contrasts listed: C_organ_function, C_infection, C_sites; suggested: organ_function: Lower the creatinine clearance threshold, for example toward the more liberal levels in published guidance, unless ZX-101 is mainly cleared by the kidney. | infection: Allow people with HIV whose infection is well controlled on antiretroviral therapy, with stated thresholds for CD4 count and viral load, instead of excluding any known HIV infection. | sites: Consider adding sites beyond the planned 6, or keep backup sites ready to open if stage 1 accrual is slow.
+- Run 1, asked by the user; called; contrasts listed: C_organ_function, C_infection, C_sites; suggested: organ_function: Lower the exclusion threshold of creatinine clearance below 60 mL/min, or drop the kidney restriction if ZX-101's safety and elimination data allow. | infection: Replace the exclusion of known HIV infection with eligibility for patients with controlled HIV on established antiretroviral therapy. | sites: Plan for 10 or more sites instead of 6.
 Changes by the user, oldest first:
 No change by the user.
 ````

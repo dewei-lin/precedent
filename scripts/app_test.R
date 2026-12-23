@@ -18,6 +18,7 @@ app <- shinyAppDir(".")
 testServer(app, {
   went <- NULL; session$sendInputMessage <- function(inputId, message) if (inputId == "tabs") went <<- message$value   # the page the app opens
   back <- function(s, n = 1) { went <<- NULL; do.call(session$setInputs, setNames(list(n), paste0("back_", s))); went }
+  page <- function(o) paste(unlist(o$html), collapse = ""); says <- function(o, ...) all(vapply(c(...), grepl, NA, page(o), fixed = TRUE))   # what a screen shows
   # landing page and start menu: Start opens the plan page; an uploaded text file fills the plan box
   session$setInputs(tabs = "home", start = 1)
   session$setInputs(opt_type = 1)
@@ -215,7 +216,9 @@ testServer(app, {
   stopifnot(!is.null(rv$adv), rv$adv$status %in% c("called", "not_called"), NROW(rv$state$advisor_log) == 1,
             identical(rv$adv$status == "called", !is.null(rv$adv$advisable)),
             all(rv$adv$check$suggestions$contrast_id %in% rv$adv$advisable$id))   # every suggestion cites a green contrast
-  invisible(output$whatif_ui); invisible(output$adv_out)
+  # the page says what went into every contrast it shows, and what each suggestion rests on
+  stopifnot("elig_quotes" %in% names(rv$state$readings), !NROW(shown_contrasts(dossier_contrasts(rv$state))) || says(output$whatif_ui, "What went in: the trials on each side", "Your plan: "),
+            !NROW(rv$adv$table) || says(output$adv_out, "What to do", "What it rests on (numbers from code)", "Not adjusted for"))
   cat(sprintf("advisor: %s; %d green contrast(s) of %d; %d suggestion(s)\n", gsub("_", " ", rv$adv$status), NROW(rv$adv$advisable),
               NROW(rv$adv$contrasts), length(rv$adv$out$suggestions)))
   if (verbose) { cat("  advisor summary:", .s(rv$adv$out$summary), "\n"); s <- rv$adv$check$suggestions
@@ -249,7 +252,9 @@ testServer(app, {
     stopifnot(eb$trials[eb$outcome == "Failed to recruit: no detail given"] == 2, !any(eb$family == "late"),
               eb$trials[eb$outcome == "Still open after the window"] == 1,
               "purpose" %in% names(rv$state$result$trials))
-    invisible(output$dossier_ui); invisible(output$trials_tbl); invisible(output$adv_out); invisible(output$profile_ui)
+    invisible(output$dossier_ui); invisible(output$trials_tbl); invisible(output$profile_ui)
+    stopifnot(says(output$whatif_ui, "More sites (10 or more)", "Your plan: 6 sites", "trials with 2 to 9 sites", "10 to 179 sites, median 50"),
+              says(output$adv_out, "Plan for 10 or more sites instead of 6.", "What to do", "Industry sponsor in 1 of 8 as planned, in 9 of 11 with the change."))
     session$setInputs(trial_click = "NCT05477615"); stopifnot(identical(rv$detail_nct, "NCT05477615")); invisible(output$detail_body)
     ex_html <- dossier_report_html(rv$state, rv$adv); stopifnot(grepl("Example dossier", ex_html))
     stopifnot(rv$adv$status == "called", all(rv$adv$table$signal == "better"), grepl("dpill dpill-better", ex_html), !grepl("dpill dpill-worse", ex_html),

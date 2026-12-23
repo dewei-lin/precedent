@@ -46,6 +46,16 @@ DISPLAY_CSS <- "
 .dpill-better{background:#e2f4e8;border-color:#a9dcb9;color:#1b6b38}.dpill-worse{background:#fde4e2;border-color:#f3b4ae;color:#a8231a}
 .dpill-same,.dpill-thin{background:#eef1f4;border-color:#d5dbe2;color:#4d5b69}
 tr.ct-better td{background:#f4fbf6}tr.ct-worse td{background:#fdf6f5}
+.ct td{vertical-align:top}.ct tbody{border-top:0}.ct tr:has(+tr.ct-more) td{border-bottom:0}.ct tr.ct-more td{padding-top:0;border-bottom:1px solid #cfdbe6}.ct-is{margin-top:3px}
+.ct-in summary{cursor:pointer;color:#1d5f9e;font-size:.82rem}.ct-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 24px;margin-top:6px}
+.ct-side{font-weight:600;color:#10243a}.ct-cols ul{margin:3px 0 8px;padding-left:18px}.ct-cols li{margin-bottom:2px;overflow-wrap:anywhere}.ct-end{color:#5b6876}.ct-fail .ct-end{color:#a8231a;font-weight:600}
+.sg{border:1px solid #dbe6ef;border-radius:8px;margin:10px 0 14px;overflow:hidden;font-size:.88rem;line-height:1.45;break-inside:avoid}
+.sg-h{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;background:#f4f9fd;border-bottom:1px solid #dbe6ef}.sg-t{font-weight:600;font-size:.98rem;color:#10243a}
+.sg-n{flex:0 0 auto;width:24px;height:24px;line-height:24px;border-radius:50%;background:#1d76c2;color:#fff;text-align:center;font-weight:600;font-size:.82rem;margin-top:2px}
+.sg-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px 28px;padding:10px 14px}.sg-b ol{margin:2px 0 8px;padding-left:20px}.sg-b li{margin-bottom:4px}.sg-b p{margin:0 0 8px}
+.sg-k{font-weight:600;color:#10243a}.sg-fact{display:grid;grid-template-columns:118px 1fr;gap:10px;padding:4px 0;border-bottom:1px solid #eef2f6}.sg-fact:last-child{border-bottom:0}.sg-l{color:#5b6876}
+.sg-ok{color:#1b6b38}.sg-bad{color:#a8231a;font-weight:600}
+@media print{.ct-in::details-content{content-visibility:visible;height:auto}.ct-in summary{list-style:none}}
 .po-m{line-height:1.35}.po-m+.po-m{margin-top:6px}.po-tf{font-size:.78rem;color:#5b6b7c;line-height:1.3;margin-top:1px}.po-more{font-size:.78rem;color:#5b6b7c;margin-top:4px}
 .lv{display:inline-block;min-width:70px;padding:1px 10px;border-radius:999px;font-size:.78rem;font-weight:500;text-align:center;white-space:nowrap;line-height:1.6;border:1px solid}
 .lv-same{background:#e3f0fb;border-color:#b9d7f0;color:#1d5f9e}.lv-adjacent{background:#fdf1d8;border-color:#efd39a;color:#934900}
@@ -166,4 +176,80 @@ diff_pill <- function(d, signal) {
     sprintf("%d point%s %s failures", pts, if (pts == 1) "" else "s", if (d < 0) "fewer" else "more")
   cls <- if (signal %in% c("better", "worse")) signal else if (signal %in% "thin") "thin" else "same"
   htmltools::span(class = paste0("dpill dpill-", cls), txt)
+}
+
+# ---- what-if: the comparisons with what went into them, and the advisor's suggestions ----------
+# Shared by the What-if page and the report (2026-12-22), so both show the same numbers. `prec`:
+# the close precedents; `passages`: by contrast id, the passage behind each restriction.
+NCT_URL <- "https://clinicaltrials.gov/study/"
+.count_share <- function(S, n, rate) sprintf("%s (%s of %s trial%s)", fmt_pct(rate, 0), format(round(S)), n, if (n == 1) "" else "s")
+.points <- function(lo, hi) sprintf("95%% interval %+.0f to %+.0f points", 100 * lo, 100 * hi)
+.or_blank <- function(x) if (length(x) != 1 || is.na(x)) "" else as.character(x)
+.cap1 <- function(x) paste0(toupper(substr(x, 1, 1)), substring(x, 2))
+# How far the two sides differ in sponsor, which a contrast does not adjust for.
+sponsor_line <- function(r) if (!isTRUE(r$planned_industry >= 0)) NULL else
+  sprintf("industry sponsor in %d of %d as planned, in %d of %d with the change.", as.integer(r$planned_industry), as.integer(r$planned_n), as.integer(r$changed_industry), as.integer(r$changed_n))
+
+contrast_table <- function(ctr, prec, passages = NULL) {
+  H <- htmltools::tags
+  side <- function(r, k) H$td(.count_share(r[[paste0(k, "_S")]], r[[paste0(k, "_n")]], r[[paste0(k, "_rate")]]),
+    H$div(class = "muted", sprintf("95%% interval %s to %s", fmt_pct(r[[paste0(k, "_lo")]], 0), fmt_pct(r[[paste0(k, "_hi")]], 0))),
+    if (nzchar(.or_blank(r[[paste0(k, "_is")]]))) H$div(class = "ct-is", paste("trials", r[[paste0(k, "_is")]]), if (nzchar(.or_blank(r[[paste0(k, "_detail")]]))) H$div(class = "muted", r[[paste0(k, "_detail")]])))
+  trials <- function(r) {
+    d <- contrast_trials(r, prec, passages[[r$id]])
+    if (is.null(d)) return(NULL)
+    one <- function(k, title) { x <- d[d$side == k, , drop = FALSE]
+      H$div(H$div(class = "ct-side", title), H$ul(lapply(seq_len(nrow(x)), function(i) H$li(class = if (x$failed[i]) "ct-fail",
+        htmltools::HTML(sprintf('<a href="%s%s" target="_blank">%s</a>: %s. <span class="ct-end">%s</span>', NCT_URL, x$nct[i], x$nct[i],
+                                htmltools::htmlEscape(sub("[ .;,]+$", "", x$value[i])), htmltools::htmlEscape(x$outcome[i]))))))) }
+    H$details(class = "ct-in", H$summary("What went in: the trials on each side"),
+      H$div(class = "ct-cols", one("planned", paste("As planned: trials", r$planned_is)), one("changed", paste("With the change: trials", r$changed_is))),
+      if (isTRUE(r$neither_n > 0)) H$div(class = "muted", sprintf("On neither side: %d close trial%s (%s).", as.integer(r$neither_n), if (r$neither_n == 1) "" else "s", r$neither_is)),
+      if (length(sponsor_line(r))) H$div(class = "muted", paste("Not adjusted for:", sponsor_line(r))))
+  }
+  H$table(class = "table table-sm small ct",
+    H$thead(H$tr(H$th("Change"), H$th("Failure share as planned"), H$th("Failure share with the change"), H$th("Difference, change minus as planned"), H$th("Tier"))),
+    lapply(seq_len(nrow(ctr)), function(i) { r <- ctr[i, ]; H$tbody(
+      H$tr(class = paste0("ct-", r$signal),
+        H$td(H$strong(r$change), if (nzchar(.or_blank(r$plan_has))) H$div(class = "muted", paste("Your plan:", r$plan_has))),
+        side(r, "planned"), side(r, "changed"),
+        H$td(diff_pill(r$diff_obs, r$signal), H$div(class = "muted", .points(r$diff_lo, r$diff_hi))),
+        H$td(gsub("_", " ", r$tier))),
+      H$tr(class = paste0("ct-more ct-", r$signal), H$td(colspan = 5, trials(r)))) }))
+}
+# The contrasts left out of the table, in one line.
+thin_line <- function(thin) if (!NROW(thin)) NULL else htmltools::tags$p(class = "small muted", htmltools::tags$strong("Too thin to read, so left out: "),
+  paste0(paste0(sub("^Relax or drop the ", "", thin$change), " (", thin$planned_n, " as planned, ", thin$changed_n, " changed)", collapse = "; "), "."))
+shown_contrasts <- function(ctr) { x <- ctr[ctr$signal != "thin", , drop = FALSE]; x[order(match(x$signal, c("better", "same", "worse")), x$diff_obs), , drop = FALSE] }
+WHATIF_NOTE <- paste("Every suggestion rests on one of these comparisons. Each close trial with a known outcome counts once, and code counts the failures on either side; no effect of a change is estimated.",
+                     "Site numbers, regions and design come from the registry record; a restriction counts when the matcher found one of that kind in the record, whatever its limit.",
+                     "The record lists the sites as they stand today, so a trial that stopped early may list fewer than it planned.",
+                     "In the pooled forecast the same entries only set how similar a trial is, and so its weight.")
+
+# One card per suggestion: what to do on the left, the numbers it rests on (from code) on the right.
+suggestion_cards <- function(tb) {
+  H <- htmltools::tags
+  lines <- function(x) { x <- strsplit(.or_blank(x), "\n", fixed = TRUE)[[1]]; x[nzchar(x)] }
+  lapply(seq_len(nrow(tb)), function(i) { r <- tb[i, ]; steps <- lines(r$steps); quotes <- lines(r$quotes)
+    fact <- function(l, ...) H$div(class = "sg-fact", H$span(class = "sg-l", l), H$div(...))
+    share <- function(k, what) { v <- function(x) .or_blank(r[[paste0(k, x)]])
+      fact(what, paste0(trimws(paste("Trials", v("_is"))), if (nzchar(v("_detail"))) paste0(" (", v("_detail"), ")"), ": "),
+           H$strong(sprintf("%s of %s failed", format(round(r[[paste0(k, "_S")]])), r[[paste0(k, "_n")]])), sprintf(" (%s)", fmt_pct(r[[paste0(k, "_rate")]], 0))) }
+    H$div(class = "sg",
+      H$div(class = "sg-h", H$span(class = "sg-n", i), H$div(H$div(class = "muted", field_words(r$field)), H$div(class = "sg-t", r$change))),
+      H$div(class = "sg-b",
+        H$div(if (length(steps)) htmltools::tagList(H$div(class = "sg-k", "What to do"), H$ol(lapply(steps, H$li))),
+              H$div(class = "sg-k", "Why"), H$p(r$rationale), H$div(class = "sg-k", "Cost to weigh"), H$p(r$cost)),
+        H$div(class = "sg-e", H$div(class = "sg-k", "What it rests on (numbers from code)"),
+              if (nzchar(.or_blank(r$plan_has))) fact("Your plan", r$plan_has),
+              share("planned", "As planned"), share("changed", "With the change"),
+              fact("Difference", diff_pill(r$diff_obs, r$signal), H$span(class = "muted", " ", .points(r$diff_lo, r$diff_hi))),
+              fact("Strength", r$support),
+              if (length(sponsor_line(r))) fact("Not adjusted for", .cap1(sponsor_line(r))),
+              if (length(quotes)) fact("From a trial's record", lapply(quotes, function(q) { n <- substr(q, 1, 11)
+                H$div(htmltools::HTML(sprintf('<a href="%s%s" target="_blank">%s</a>: \u201c%s\u201d', NCT_URL, n, n, htmltools::htmlEscape(substring(q, 14))))) }),
+                H$div(class = "muted", "Found in the record; not part of the calculation.")),
+              if (nzchar(r$guidance)) fact("Guidance", r$guidance),
+              if (nzchar(r$precedents)) fact("Trials named", r$precedents),
+              fact("Code checks", H$span(class = if (r$checks == "passed") "sg-ok" else "sg-bad", if (r$checks == "passed") "passed: every number and passage has a source" else r$checks))))) })
 }

@@ -103,6 +103,11 @@ dossier_report_html <- function(state, adv = NULL) {
       .rp_table(if (!is.null(st$consult_log)) data.frame(Stage = st$consult_log$stage, NCT = st$consult_log$nct, Question = .rp_esc(st$consult_log$question),
                                                          Before = .rp_esc(st$consult_log$before), Answer = .rp_esc(st$consult_log$answer), stringsAsFactors = FALSE)),
       if (!is.null(st$overrides$log)) .rp_table(as.data.frame(lapply(st$overrides$log, .rp_esc), stringsAsFactors = FALSE)),
+      H$h2("What-if: close precedents that share a feature of the plan against those that differ"),
+      { ctr <- dossier_contrasts(st)
+        if (is.null(ctr)) H$p(class = "muted", "No changeable feature of the plan could be contrasted among these precedents.") else { shown <- shown_contrasts(ctr)
+          htmltools::tagList(if (nrow(shown)) contrast_table(shown, close_precedents(st$result$trials), advisor_evidence(st, shown)$passages) else H$p("No contrast is at least indicative."),
+                             thin_line(ctr[ctr$signal == "thin", , drop = FALSE]), H$p(class = "muted", WHATIF_NOTE)) } },
       H$h2("What-if suggestions"),
       H$p(class = "muted", "The advisor is an LLM with its own skill and a memory of the session. Code calls it only for contrasts between close precedents in which both sides are at least indicative and the precedents that made the change failed to recruit less often; it shows no change the precedents do not favour."),
       if (is.null(adv)) H$p(class = "muted", "The advisor was not run for this dossier.") else
@@ -112,14 +117,7 @@ dossier_report_html <- function(state, adv = NULL) {
           tb <- adv$table
           if (!is.null(tb) && !is.null(tb$signal)) tb <- tb[tb$signal %in% "better", , drop = FALSE]
           if (is.null(tb) || !nrow(tb)) H$p("The advisor proposed no change.") else
-          .rp_table(data.frame(Field = field_words(tb$field), Change = .rp_esc(tb$change), Support = .rp_esc(tb$support %||% ""),
-                               `Precedents (code)` = if (is.null(tb$signal)) .rp_esc(tb$precedent_evidence) else
-                                 paste0(vapply(seq_len(nrow(tb)), function(i) as.character(diff_pill(tb$diff_obs[i], tb$signal[i])), ""),
-                                        "<br>", .rp_esc(tb$precedent_evidence)),
-                               Guidance = .rp_esc(tb$guidance),
-                               Rationale = .rp_esc(tb$rationale), `Cost to weigh` = .rp_esc(tb$cost),
-                               `Code checks` = ifelse(tb$checks == "passed", '<span class="pass">passed</span>', paste0('<span class="fail">', .rp_esc(tb$checks), "</span>")),
-                               check.names = FALSE, stringsAsFactors = FALSE))
+          htmltools::tagList(suggestion_cards(tb))
         },
         if (length(adv$out$context_notes)) htmltools::tagList(H$p(H$strong("Context (fixed parts of the plan)")),
           H$ul(lapply(adv$out$context_notes, function(z) H$li(H$strong(paste0(field_words(.s(z$field)), ": ")), advisor_words(.s(z$note)))))),

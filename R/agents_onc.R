@@ -397,19 +397,24 @@ ADVISOR_SYSTEM <- paste(
 
 advisor_schema <- function(fields, contrast_ids, guidance_ids, context_fields = fixed_fields(),
                            strengths = c("supported_by_contrast", "supported_by_stop_reasons", "supported_by_guidance_only"),
-                           contrast_required = FALSE) {   # draft 3.3: every suggestion cites a contrast
+                           contrast_required = FALSE,   # draft 3.3: every suggestion cites a contrast
+                           steps = FALSE) {             # draft 3.4: steps, and the passage a value comes from
   js_obj(list(
     summary = js_str("at most 80 words, no computed numbers"),
-    suggestions = js_arr(js_obj(list(
+    suggestions = js_arr(js_obj(c(list(
       field = js_enum(fields),
-      change = js_str("the change in one sentence"),
+      change = js_str(if (steps) "the change in one sentence, from the value in the plan to the new value" else "the change in one sentence"),
       plan_quote = js_str("verbatim passage of the plan that the change concerns, or empty"),
       contrast_id = js_enum(if (contrast_required) contrast_ids else c(contrast_ids, "none")),
       precedent_ncts = js_arr(js_str()),
-      guidance_id = js_enum(c(guidance_ids, "none")),
+      guidance_id = js_enum(c(guidance_ids, "none"))),
+      if (steps) list(
+        precedent_quotes = js_arr(js_obj(list(nct = js_str(), quote = js_str("passage copied exactly from part 5")))),
+        steps = js_arr(js_str("one action: a verb, who or what it concerns, and when; at most 35 words"))),
+      list(
       rationale = js_str("at most 70 words, no computed numbers"),
       scientific_cost = js_str("what the team must weigh before making the change"),
-      strength = js_enum(strengths)))),
+      strength = js_enum(strengths))))),
     context_notes = js_arr(js_obj(list(field = js_enum(context_fields), note = js_str()))),
     questions_for_team = js_arr(js_str())))
 }

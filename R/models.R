@@ -62,9 +62,9 @@ agents_label <- function(agents) {
 # covers the profiler and the checker. For a step on its tested model it is the measured mean
 # (PRECEDENT$cost_per_call). For another model it is worked out from the tokens of the same step:
 # AGENT_TOKENS holds the mean input, cache write, cache read and output tokens per call in the
-# usage log (tested models, 2026-12-22).
+# usage log (tested models, 2026-12-22; the advisor's are from three runs of draft 3.4 on Claude Opus 5.5).
 AGENT_TOKENS <- list(sponsor = c(678, 276, 415, 137), matcher = c(31, 3983, 3390, 1214), labeller = c(33, 3043, 0, 56),
-                     adjudicator = c(93, 3043, 0, 74), advisor = c(5644, 4482, 0, 1739))
+                     adjudicator = c(93, 3043, 0, 74), advisor = c(7113, 5398, 0, 3168))
 call_cost <- function(step, agents = PRECEDENT$agents) {
   m <- agents[[step]]$model
   if (identical(m, PRECEDENT$tested_agents[[step]]$model)) return(PRECEDENT$cost_per_call[[step]])
