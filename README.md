@@ -128,3 +128,7 @@ The 9.9% in the introduction is counted from all phase II cancer trials on Clini
 - Carlisle B, Kimmelman J, Ramsay T, MacKinnon N. Unsuccessful trial accrual and human subjects protections: an empirical analysis of recently closed trials. *Clin Trials* 2015;12(1):77-83. [doi:10.1177/1740774514558307](https://doi.org/10.1177/1740774514558307)
 - Ma S, Wang Y, Wagner J, et al. Predicting accrual success for better clinical trial resource allocation. *Sci Rep* 2025;15:3879. [doi:10.1038/s41598-025-88400-x](https://doi.org/10.1038/s41598-025-88400-x)
 - Stensland KD, McBride RB, Latif A, et al. Adult cancer clinical trials that fail to complete: an epidemic? *J Natl Cancer Inst* 2014;106(9):dju229. [doi:10.1093/jnci/dju229](https://doi.org/10.1093/jnci/dju229)
+
+## Licence
+
+The code, the agent skills and the documents are released under the [MIT licence](LICENSE). The licence does not cover the trial data, which come from ClinicalTrials.gov under the registry's own terms.
