@@ -8,8 +8,9 @@ Precedent takes the synopsis or protocol of a planned phase II cancer trial, typ
 
 - R, built and tested with R 4.6.1, and the packages in `scripts/install_packages.R`:
   `Rscript scripts/install_packages.R` from the project folder. On Linux, pdftools needs the poppler library.
+- Or conda, for a computer without R: `conda env create -f environment.yml` installs R and the same packages from conda-forge (about 400 MB to download, 2 GB on disk). All tests pass in that environment on Windows (conda 26.11, R 4.6.2, shiny 1.14.0). For Mac and Linux, only the choice of package versions has been checked; the app has not been run there. On an Intel Mac, conda installs R 4.5.
 - An internet connection. The app searches ClinicalTrials.gov for each plan ([The search](#the-search)) and reads no data file.
-- For live runs, an Anthropic API key: `Sys.setenv(ANTHROPIC_API_KEY = "...")` before the app starts, or the line of `.Renviron.example` in `~/.Renviron`. The example dossier and mock mode need no key.
+- For live runs, an Anthropic API key: `Sys.setenv(ANTHROPIC_API_KEY = "...")` before the app starts, the line of `.Renviron.example` in `~/.Renviron`, or the key pasted when `start.R` asks for it. The example dossier and mock mode need no key.
 
 ## Run it
 
@@ -18,6 +19,15 @@ From R, in the folder that holds your copy of the repository:
 ```r
 shiny::runApp("precedent")
 ```
+
+From a terminal, in the project folder:
+
+```bash
+conda activate precedent
+Rscript start.R
+```
+
+`start.R` asks for an API key when none is set, keeps the key until the app closes and prints the address of the app. With your own R and its packages, `Rscript start.R` works without conda.
 
 Three ways to use the app:
 
@@ -109,7 +119,7 @@ The agents that check another agent's work carry notes on common mistakes, seen 
 
 | Command (from the project folder) | Claude API calls | What it checks |
 |---|---|---|
-| `Rscript tests/testthat.R` | None | Unit tests (554 checks), without a connection: the online search on a small registry held in memory, the example dossier against its plan, the choice of models and its costs, readable categories and sponsor groups, the text taken from a registry record, the precedent era, the skill files against the agents' instructions, pooling, ranking and biomarker polarity, profile questions, evidence tier, missing outcomes, target view, what goes into a contrast, the source of every number in the advice, the advisor's gate and memory, look-back, text from uploaded documents, outcome groups, stop dating |
+| `Rscript tests/testthat.R` | None | Unit tests (560 checks), without a connection: the package lists of the start routes against each other and the code, the online search on a small registry held in memory, the example dossier against its plan, the choice of models and its costs, readable categories and sponsor groups, the text taken from a registry record, the precedent era, the skill files against the agents' instructions, pooling, ranking and biomarker polarity, profile questions, evidence tier, missing outcomes, target view, what goes into a contrast, the source of every number in the advice, the advisor's gate and memory, look-back, text from uploaded documents, outcome groups, stop dating |
 | `Rscript scripts/app_test.R` | None | Clicks through every screen in mock mode, with real searches on ClinicalTrials.gov: the start menu and an upload, the condition group (another condition searched, a lost connection reported and recovered), the choice of models, a form left untouched (nothing may be marked edited), the way back from every stage, the jump to What-if after saved answers, the advisor's gate (not called, kept without a request, called on green contrasts only), the example dossier and its outcome groups, the report, and two more fictional plans kept as test fixtures (the rare tumour must come out *too few*; in the supportive-care plan the purpose must move trials of other purposes up the ranking) |
 | `Rscript scripts/app_test.R --cheap` | About $0.02 | The same with live calls, every agent on Haiku |
 | `Rscript scripts/app_test.R --live` | About $1.30 | One dossier on the default models; scripted answers go to the test log |
@@ -119,6 +129,7 @@ For repeated test runs, set `PRECEDENT_SEARCH_CACHE` to a folder: the registry's
 ## Code map
 
 - `app.R`: the screens.
+- `start.R`: opens the app from a terminal. `environment.yml`: R and the packages for conda.
 - `R/plan_input.R`: text from uploaded PDF, Word, text and Markdown files; word count and the cost of reading a plan.
 - `R/display.R`: outcome and reason labels, the outcome pie, similarity-level pills, read badges and weight bars, the What-if table and the suggestion cards, shared by the app and the report.
 - `R/landing.R`: the workflow diagram of the landing page.

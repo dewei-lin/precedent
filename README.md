@@ -6,7 +6,21 @@ Precedent reads the synopsis or protocol of a planned phase II cancer trial and 
 
 ## Quick start
 
-You need [R](https://cran.r-project.org) (built and tested with 4.6.1) and an [Anthropic API key](https://platform.claude.com/settings/keys). Paste the key between the empty quotes, then run:
+To read your own plan you need an [Anthropic API key](https://platform.claude.com/settings/keys). The example dossier works without one.
+
+**From a terminal.** R does not have to be on the computer. You need [git](https://git-scm.com/downloads) and [conda](https://conda-forge.org/download/). On Windows, type the lines in the Miniforge or Anaconda Prompt.
+
+```bash
+git clone https://github.com/dewei-lin/precedent.git
+cd precedent
+conda env create -f environment.yml
+conda activate precedent
+Rscript start.R
+```
+
+The third line installs R and every package the app needs (about 400 MB to download) and runs only once. The last line asks for your API key, unless `ANTHROPIC_API_KEY` is already set, and opens the app in your browser. To open the app another day, run the last two lines in the same folder.
+
+**From R** ([4.6.1](https://cran.r-project.org) was used to build and test the app). Paste the key between the empty quotes, then run:
 
 ```r
 install.packages(c("shiny", "bslib", "DT", "httr2", "jsonlite", "digest", "xml2", "pdftools"))
@@ -14,26 +28,22 @@ Sys.setenv(ANTHROPIC_API_KEY = "")   # your key goes here
 shiny::runGitHub("precedent", "dewei-lin")
 ```
 
-The app opens in your browser. Choose **Start**, then upload a protocol, paste a synopsis, or enter the NCT number of a registered trial. For each plan the app searches [ClinicalTrials.gov](https://clinicaltrials.gov) as it stands that day, so there is no data file to download. A dossier of 20 trials costs about $1.30 in Claude API calls; the app shows an estimate before the run and lets you change the model of each step.
+In the app, choose **Start**, then upload a protocol, paste a synopsis, or enter the NCT number of a registered trial. For each plan the app searches [ClinicalTrials.gov](https://clinicaltrials.gov) as it stands that day, so there is no data file to download. A dossier of 20 trials costs about $1.30 in Claude API calls; the app shows an estimate before the run and lets you change the model of each step.
 
-**No key yet?** Leave the quotes empty and choose **Open the example dossier**. The example calls no model.
+**No key yet?** Press Enter when the terminal asks for one, or leave the quotes empty, and choose **Open the example dossier**. The example calls no model.
 
 <details>
-<summary>Keep a copy on your computer</summary>
+<summary>Keep the app and your key on your computer</summary>
 
 <br>
 
-`runGitHub()` removes the app and its saved readings when you close it. To keep both, clone the repository:
-
-```bash
-git clone https://github.com/dewei-lin/precedent.git
-```
+`runGitHub()` removes the app and its saved readings when you close it. The terminal route keeps both in the folder `precedent`. With your own R, clone the repository as above and open the copy:
 
 ```r
 shiny::runApp("precedent")
 ```
 
-To avoid pasting the key each time, add the line of [`.Renviron.example`](.Renviron.example) to `~/.Renviron` and restart R. The app sends the key to Anthropic's API and nowhere else. Never commit a file that holds your key.
+To avoid pasting the key each time, add the line of [`.Renviron.example`](.Renviron.example), with your key, to `~/.Renviron` and restart R. For `Rscript start.R`, a file `.Renviron` in the folder `precedent` works too; git ignores that file. The app sends the key to Anthropic's API and nowhere else. Never commit a file that holds your key.
 
 </details>
 
@@ -116,9 +126,10 @@ Only green rows go to the advisor. A suggestion says what to change, in the term
 | Path | Content |
 |---|---|
 | `app.R`, `R/` | The app: screens, search, agents, ranking, pooling and report |
+| `environment.yml`, `start.R` | R with every package for conda, and the start from a terminal |
 | `skills/` | The seven agent skills |
 | `examples/` | A fictional plan, the dossier built from it and its printable report |
-| `tests/` | 554 unit checks, no API calls |
+| `tests/` | 560 unit checks, no API calls |
 | [`docs/DETAILS.md`](docs/DETAILS.md) | Screens, models and costs, tests, code map and known limits |
 
 ## Data and sources

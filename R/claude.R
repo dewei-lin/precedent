@@ -79,7 +79,7 @@ usage_summary <- function() {
 
 claude_http <- function(path = "messages") {
   key <- Sys.getenv("ANTHROPIC_API_KEY")
-  if (!nzchar(key)) stop("No Anthropic API key is set. Close the app, run Sys.setenv(ANTHROPIC_API_KEY = \"your key\") in R and open the app again. The example dossier needs no key.", call. = FALSE)
+  if (!nzchar(key)) stop("No Anthropic API key is set. Close the app and open it again with a key: Rscript start.R asks for one; in R, run Sys.setenv(ANTHROPIC_API_KEY = \"your key\") first. The example dossier needs no key.", call. = FALSE)
   httr2::request(ANTHROPIC_URL) |>
     httr2::req_url_path_append(path) |>
     httr2::req_headers(`x-api-key` = key, `anthropic-version` = PRECEDENT$api_version, .redact = "x-api-key") |>
